@@ -25,7 +25,7 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 <li>Bouton 🏓 d’un match : <b>tableau de marque</b> plein écran, on touche le côté du joueur qui marque. Le service est indiqué, la manche s’enregistre seule.</li>
 <li>Avant le match, chaque joueur annonce son <b>projet de jeu</b> ; après, l’arbitre dit s’il est réalisé.</li>
 <li>Jour d’évaluation : 4 tours (Tour 1 à 4), le premier sert de calage.</li></ul>`},
-{t:'Envoyer en fin de séance',html:`<ol><li>Onglet <b>Envoyer</b> : <span class="bouton">Envoyer ma séance du jour en ligne</span>, ou montre les <b>QR codes</b> au professeur (un par élève, plus un pour la poule).</li>
+{t:'Envoyer en fin de séance',html:`<ol><li>Onglet <b>Envoyer</b> : <span class="bouton">☁️ Envoyer en ligne</span>, ou montre les <b>QR codes</b> au professeur (un par élève, plus un pour la poule).</li>
 <li>Un bandeau rouge « Séance non envoyée » reste tant que ce n’est pas fait.</li></ol>`},
 {t:'Changer de groupe, code oublié',html:`<ul><li><b>Un élève change de groupe</b> : Groupe → « … part » affiche son QR ; le nouveau groupe le scanne. Son historique le suit.</li>
 <li><b>Code oublié</b> : le carnet ne s’ouvre plus. Le professeur te donne un <b>QR de reprise</b> qui te rend ton étoile, tes axes et tes poules.</li>

@@ -61,7 +61,7 @@ window.EPLUS=window.EPLUS||{};
 EPLUS.clic=async function(a,v,b,ev){
   if(a==='demo'){ouvrirDemo();return true}
   if(a==='demoQuitter'||(DEMO&&a==='changer')){quitterDemo();return true}
-  if(DEMO&&a==='enligne'){fen(`<h3>Mode démo</h3><p>En vrai, ce bouton prépare les fichiers de la séance et ouvre l’espace de dépôt du professeur. En démo, rien n’est envoyé.</p><p class="small muted">Le bouton « Montrer le QR code » fonctionne pour voir à quoi il ressemble.</p><div class="rangee"><button class="bt" type="button" data-act="fermer">Fermer</button></div>`);return true}
+  if(DEMO&&a==='enligne'){fen(`<h3>Mode démo</h3><p>En vrai, ce bouton prépare les fichiers de la séance et ouvre l’espace de dépôt du professeur. En démo, rien n’est envoyé.</p><p class="small muted">Le bouton « ▦ Montrer le QR au prof » fonctionne pour voir à quoi il ressemble.</p><div class="rangee"><button class="bt" type="button" data-act="fermer">Fermer</button></div>`);return true}
   if(DEMO&&['nouveauqr','qrclasse','tpartir','tarrive','tretirer','sauvegarde','toutEffacer','suppridoublie'].includes(a)){toast('Pas disponible en démo.');return true}
   return clicAvantDemo?clicAvantDemo(a,v,b,ev):false;
 };
