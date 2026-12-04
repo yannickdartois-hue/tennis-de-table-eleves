@@ -294,10 +294,13 @@ function vSeance(){
   <label class="coche disp"><input type="checkbox" data-ch="disp" ${r.disp?'checked':''}> Aujourd’hui je suis dispensé(e)</label>
   ${r.disp?AVT('blesse','Dispensé(e) : tu travailles un rôle (coach, arbitrage) ou l’analyse, et tu arbitres en poule.'):''}`;
   if(!r.axes[0]&&!r.axes[1]&&!derniereEtoile(E.id,n))h+=`<p class="avert">Commence par ton étoile (onglet Étoile) : elle te propose tes 2 axes les plus faibles.</p>`;
-  [0,1].forEach(sl=>{
+  /* v1.19 : un seul axe affiché à la fois (onglets Axe 1 / Axe 2) : moins à lire sur le téléphone */
+  const AX=S.axeOuv===1?1:0;
+  h+=`<div class="axe-tabs" role="tablist">${[0,1].map(sl=>{const a_=axe(r.axes[sl]);return `<button type="button" role="tab" aria-selected="${sl===AX}" class="${sl===AX?'on':''} ${a_?famCl(a_):''}" data-act="axeTab" data-v="${sl}"><b>Axe ${sl+1}</b><small>${a_?esc(a_.n||a_.t||''):'à choisir'}</small></button>`}).join('')}</div>`;
+  [0,1].forEach(sl=>{if(sl!==AX)return;
     const k=r.axes[sl],a=axe(k),q=valideQuand(E.id,k);
     if(k&&!r.exos.some(x=>x.slot===sl))r.exos.push({slot:sl,ex:null,niv:0,rq:''});
-    h+=`<section class="carte axe ${famCl(a)}"><h3>Axe ${sl+1}</h3>
+    h+=`<section class="carte axe ${famCl(a)}">
       <select data-ch="axe" data-slot="${sl}" aria-label="Axe ${sl+1}">${optAxes(k,r.axes[1-sl],E.id,r.disp)}</select>`;
     if(a){
       h+=`<p style="margin:8px 0 0"><span class="fam ${famCl(a)}">${ICOFAM[a.afl]||''}${a.afl}</span> ${q?`<span class="ok">✓ match à thème validé${q!==n?' (séance '+q+')':''}</span>`:'<span class="small muted">match à thème pas encore validé</span>'}</p>`;
@@ -758,6 +761,7 @@ document.addEventListener('click',async ev=>{
     case 'toutEffacer':if(!confirm('Supprimer ce groupe et toutes ses séances de la tablette ? Envoie d’abord tes fichiers.'))return;delete ROOT.groupes[ACTIF];S=null;ACTIF=null;CLEF=null;ecrireRoot();rendre();return;
     case 'niv':{const r=rec(E.id,n),x=r.exos[+b.dataset.i];x.niv=x.niv===+v?0:+v;x.obs=null;touche(r);break}
     case 'verif':{const r=rec(E.id,n),x=r.exos[+b.dataset.i];x.obs=x.obs===v?null:v;touche(r);break}
+    case 'axeTab':{S.axeOuv=+b.dataset.v;break}
     case 'addex':{const r=rec(E.id,n);r.exos.push({slot:+b.dataset.slot,ex:null,niv:0,rq:''});break}
     case 'delex':{const r=rec(E.id,n);r.exos.splice(+b.dataset.i,1);break}
     case 'et':{const r=rec(E.id,n);r.etoile=r.etoile||{};r.etoile[b.dataset.k]=r.etoile[b.dataset.k]===+v?undefined:+v;if(r.etoile[b.dataset.k]==null)delete r.etoile[b.dataset.k];touche(r);break}

@@ -255,10 +255,15 @@ i.p1::after{content:"1";color:#fff}i.p2::after{content:"2";color:#000}i.p3::afte
 
 /* v1.17 : accueil allégé */
 .rq>summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;color:var(--repere,#5b6470)}
-.barre .app{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barre .app{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
 /* séance plus compacte : le nom du degré ne s'affiche que sur la ligne choisie */
 .crit button{min-height:48px;padding:6px 10px}.crit button:not(.on) small{display:none}
 .illus img{max-height:190px;object-fit:contain}
+.axe-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.axe-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:8px 12px;border-radius:14px 14px 0 0;border:2px solid var(--trait);border-bottom:0;background:var(--sol);color:var(--repere);text-align:left;cursor:pointer}
+.axe-tabs button b{font:800 19px var(--d);color:var(--encre)}.axe-tabs button small{font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.axe-tabs button.on{background:var(--craie);border-color:var(--ligne);box-shadow:inset 0 4px 0 var(--ligne)}
+.axe-tabs+.carte.axe{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
 .acc-cl{font-weight:800;margin:12px 0 6px}
 .acc-grp{display:grid;gap:10px;margin:0 0 12px}
 .acc-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%;min-height:76px;padding:12px 18px;border:0;border-radius:18px;background:var(--ligne);color:#fff;text-align:left;cursor:pointer;font:800 22px/1.15 var(--d);box-shadow:0 6px 16px -6px rgba(0,0,0,.35)}
