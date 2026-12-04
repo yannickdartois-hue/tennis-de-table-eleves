@@ -153,6 +153,9 @@ function plusFaibles(e){
 function valideQuand(id,k){for(const p of seancesDe(id)){const r=S.d[id][p];if(r.val&&r.val[k])return p}return null}
 
 /* ---------- Affichage ---------- */
+/* Plusieurs groupes sur le même appareil : une couleur différente par groupe (toujours la même pour un groupe donné) */
+const COUL_G=["#be185d", "#1d4ed8", "#334155"];
+function coulG(id){const i=Object.keys(ROOT.groupes).sort().indexOf(id);return COUL_G[(i<0?0:i)%COUL_G.length]}
 function vChoix(){
   const G=Object.entries(ROOT.groupes).sort((a,b)=>(a[1].classe||'').localeCompare(b[1].classe||'','fr')||(b[1].vu||0)-(a[1].vu||0));
   const nom=g=>g.noms&&g.noms.length?g.noms.map(esc).join(' · '):'Groupe à compléter';
@@ -161,7 +164,7 @@ function vChoix(){
   /* v1.17 : accueil allégé — le groupe en premier, en grand et en couleur ; « Nouveau groupe » replié ; démo en petit (le QR du jour se scanne dans la séance) */
   const nouveau=`${C.length?`<div class="rangee" style="margin-bottom:10px">${C.map(c=>`<button type="button" class="bt" data-act="nouveau" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<button type="button" class="bt orange" data-act="nouveauqr" style="display:flex;width:100%;max-width:520px;justify-content:center;min-height:54px;font-size:18px">📷 Scanner le QR de la classe</button>`;
   return `<h2>${G.length?'Ton groupe':'Commencer'}</h2>
-  ${G.length?Object.entries(parC).map(([c,L])=>`<p class="acc-cl">${esc(c)}</p><div class="acc-grp">${L.map(([id,g])=>{const ne=g.nonEnv&&g.nonEnv.length;return `<button type="button" class="acc-g" data-act="choisir" data-v="${id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${nom(g)}</span>${ne?`<span class="acc-ne">⚠ Séance ${g.nonEnv.join(', ')} non envoyée</span>`:''}</button>`}).join('')}</div>`).join('')
+  ${G.length?Object.entries(parC).map(([c,L])=>`<p class="acc-cl">${esc(c)}</p><div class="acc-grp">${L.map(([id,g])=>{const ne=g.nonEnv&&g.nonEnv.length;return `<button type="button" class="acc-g" style="background:${coulG(id)}" data-act="choisir" data-v="${id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${nom(g)}</span>${ne?`<span class="acc-ne">⚠ Séance ${g.nonEnv.join(', ')} non envoyée</span>`:''}</button>`}).join('')}</div>`).join('')
     +`<details class="carte acc-nouveau"><summary>＋ Nouveau groupe</summary>${nouveau}</details>`
   :`<section class="carte"><h3>＋ Nouveau groupe</h3>${nouveau}</section>`}
   <div class="acc-outils"><button type="button" class="bt mini" data-act="demo">👀 Démo</button><button type="button" class="bt mini" data-act="demog26">👀 Démo GAREEPS 2026</button></div>`;
