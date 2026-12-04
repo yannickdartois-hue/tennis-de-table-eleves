@@ -158,11 +158,13 @@ function vChoix(){
   const nom=g=>g.noms&&g.noms.length?g.noms.map(esc).join(' · '):'Groupe à compléter';
   const parC={};G.forEach(([id,g])=>(parC[g.classe||'Sans classe']=parC[g.classe||'Sans classe']||[]).push([id,g]));
   const C=Object.keys(ROOT.classes).sort();
-  return `<h2>Ouvre le carnet de ton groupe</h2><p class="small muted">Chaque groupe ouvre son carnet avec son code secret.</p>
-  ${G.length?Object.entries(parC).map(([c,L])=>`<section class="carte"><h3>${esc(c)}</h3><div class="choix">${L.map(([id,g])=>{const ne=g.nonEnv&&g.nonEnv.length;return `<button type="button" class="bt grp${ne?' nonenv':''}" data-act="choisir" data-v="${id}">🔒 ${nom(g)}<small>${ne?'⚠ Séance '+g.nonEnv.join(', ')+' non envoyée':g.clair?'à protéger par un code':'code secret du groupe'}</small></button>`}).join('')}</div></section>`).join(''):'<p class="muted">Aucun groupe sur cet appareil.</p>'}
-  <section class="carte"><h3>Nouveau groupe</h3>
-    ${C.length?`<p class="small muted">Classes déjà enregistrées sur cet appareil :</p><div class="rangee">${C.map(c=>`<button type="button" class="bt" data-act="nouveau" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div><p class="small muted" style="margin-top:10px">Autre classe :</p>`:''}
-    <button type="button" class="bt orange" data-act="nouveauqr" style="display:flex;width:100%;max-width:520px;justify-content:center;min-height:54px;font-size:18px">📷 Scanner le QR de la classe</button></section>`+(window.boutonDemo?boutonDemo():'');
+  /* v1.17 : accueil allégé — le groupe en premier, en grand et en couleur ; « Nouveau groupe » replié ; démo en petit (le QR du jour se scanne dans la séance) */
+  const nouveau=`${C.length?`<div class="rangee" style="margin-bottom:10px">${C.map(c=>`<button type="button" class="bt" data-act="nouveau" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<button type="button" class="bt orange" data-act="nouveauqr" style="display:flex;width:100%;max-width:520px;justify-content:center;min-height:54px;font-size:18px">📷 Scanner le QR de la classe</button>`;
+  return `<h2>${G.length?'Ton groupe':'Commencer'}</h2>
+  ${G.length?Object.entries(parC).map(([c,L])=>`<p class="acc-cl">${esc(c)}</p><div class="acc-grp">${L.map(([id,g])=>{const ne=g.nonEnv&&g.nonEnv.length;return `<button type="button" class="acc-g" data-act="choisir" data-v="${id}"><span class="acc-cad" aria-hidden="true">🔒</span><span class="acc-noms">${nom(g)}</span>${ne?`<span class="acc-ne">⚠ Séance ${g.nonEnv.join(', ')} non envoyée</span>`:''}</button>`}).join('')}</div>`).join('')
+    +`<details class="carte acc-nouveau"><summary>＋ Nouveau groupe</summary>${nouveau}</details>`
+  :`<section class="carte"><h3>＋ Nouveau groupe</h3>${nouveau}</section>`}
+  <div class="acc-outils"><button type="button" class="bt mini" data-act="demo">👀 Démo</button><button type="button" class="bt mini" data-act="demog26">👀 Démo GAREEPS 2026</button></div>`;
 }
 function rendre(){
   document.querySelectorAll('.barre .bt').forEach(x=>x.hidden=!S);
@@ -852,7 +854,9 @@ document.addEventListener('input',ev=>{
 rendre();
 
 /* Séance du jour (eps-code.js v2, commun) : la saisie ne s’ouvre qu’en cours, en scannant le QR du jour du professeur (2 h). Aucun code à taper. */
-if(window.EPSCode)EPSCode.eleve({app:'tte',qrApp:'TTE',scanner:v=>TTQR.scanner(async t=>{let o;try{o=await TTQR.decoder(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}await v(o);return recevoirClasse(o)},{titre:'QR du jour',aide:'Scanne le QR affiché par le professeur : la séance s’ouvre.'}),
-  classe:()=>S&&S.classe||'',seance:()=>S?String(S.seance):'',seances:()=>Array.from({length:NB_SEANCES},(_,i)=>String(i+1)),nom:s=>'Séance '+s,
+/* v1.17 : QR du jour obligatoire pour tous les carnets (cleObligatoire) ; un carnet sans classe, ou dont la classe est écrite autrement, prend celle du QR */
+function classeQR(o){if(!S||(typeof DEMO!=='undefined'&&DEMO)||!o||o.t!=='C'||!o.c||S.classe===o.c)return;const n=c=>String(c||'').toUpperCase().replace(/\s+/g,'');if(!S.classe||n(S.classe)===n(o.c)){S.classe=o.c;sauver()}}
+if(window.EPSCode)EPSCode.eleve({app:'tte',qrApp:'TTE',scanner:v=>TTQR.scanner(async t=>{let o;try{o=await TTQR.decoder(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)},{titre:'QR du jour',aide:'Scanne le QR affiché par le professeur : la séance s’ouvre.'}),
+  classe:()=>S?(S.classe||'—'):'',cleObligatoire:true,seance:()=>S?String(S.seance):'',seances:()=>Array.from({length:NB_SEANCES},(_,i)=>String(i+1)),nom:s=>'Séance '+s,
   ouvrir:s=>{if(!S)return;S.seance=+s;S.jours=S.jours||{};S.jours[today()]=+s;S.tour=1;sauver();rendre()},
   actif:()=>!!S&&['seance','etoile','poule','sce','srp','stom','atp'].includes(S.tab),libre:['qui','tourS','tour','video','tab','seance','fermer','fermerVoile','qrnav'],demo:()=>typeof DEMO!=='undefined'&&DEMO});
