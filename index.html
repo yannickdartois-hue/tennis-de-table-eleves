@@ -277,6 +277,13 @@ i.p1::after{content:"1";color:#fff}i.p2::after{content:"2";color:#000}i.p3::afte
 <link rel="stylesheet" href="eps-charte-v1.css">
 <style>/* Charte v1 — Tennis de table : couleur de l'activité */
 :root{--act:#be185d;--act-fonce:#760f3a;--act-pale:#f7e3ec;--act-sombre:#db80a6;--act-pale-sombre:#3b1a2f}
+
+/* v1.23 · onglet « Moi » (Étoile, Progrès, Défis) ; rappel d'envoi sur une ligne ; boutons du match sur une ligne */
+.moi-seg{display:flex;gap:6px;margin:8px 0 12px;overflow-x:auto}.moi-seg button{flex:1;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c8cfd8;background:#fff;font:inherit;font-weight:800;white-space:nowrap;cursor:pointer}
+.moi-seg button.ici{background:#12222b;border-color:#12222b;color:#fff}
+html body .nonenvoye.ne1{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 14px;margin:8px 0;border-radius:14px;text-align:left;font:inherit;font-size:16px}
+html body .nonenvoye.ne1 b{flex:none;white-space:nowrap}
+.rangee.mq{flex-wrap:nowrap}.rangee.mq .bt{flex:1;padding-left:8px;padding-right:8px;white-space:nowrap}
 </style>
 </head>
 <body>

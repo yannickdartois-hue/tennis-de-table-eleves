@@ -190,18 +190,20 @@ function rendre(){
   $('#qui').hidden=!parEleve;
   $('#qui').innerHTML=parEleve?S.eleves.map((e,i)=>`<button type="button" data-act="qui" data-v="${i}" class="${S.cur===i?'ici':''}">${esc(e.nom.split(/\s+/)[0]||e.nom)}</button>`).join(''):'';
   // onglets
-  let O=G6?G26V.onglets():[['seance','🏓','Séance'],['etoile','⭐','Étoile'],['poule','🏆','Poule'],['progres','📈','Progrès'],['regles','📖','Règles'],['envoi','📤','Envoyer']];
+  let O=G6?G26V.onglets():[['seance','🏓','Séance'],['moi','⭐','Moi'],['poule','🏆','Poule'],['regles','📖','Règles'],['envoi','📤','Envoyer']];
   if(S.tab==='or'&&!(window.PORE&&PORE.actif()))S.tab=G6?'sce':'seance';
-  if(window.PORE&&PORE.actif()){const iR=O.findIndex(o=>o[0]==='regles');O.splice(iR<0?O.length-1:iR,0,['or','🥇','Défis'])}
+  if(window.PORE&&PORE.actif()&&!O.some(o=>o[0]==='moi')){const iR=O.findIndex(o=>o[0]==='regles');O.splice(iR<0?O.length-1:iR,0,['or','🥇','Défis'])}
   const ne2=nonEnvoyees().length;
-  $('#onglets').innerHTML=O.map(o=>`<button type="button" data-act="tab" data-v="${o[0]}" class="${S.tab===o[0]?'ici':''}${o[0]==='envoi'&&ne2?' alerte':''}"><i aria-hidden="true">${o[1]}</i><b>${o[2]}</b></button>`).join('');
+  $('#onglets').innerHTML=O.map(o=>`<button type="button" data-act="tab" data-v="${o[0]}" class="${S.tab===o[0]||(o[0]==='moi'&&MOI_T.includes(S.tab))?'ici':''}${o[0]==='envoi'&&ne2?' alerte':''}"><i aria-hidden="true">${o[1]}</i><b>${o[2]}</b></button>`).join('');
   $('#onglets').hidden=!g;
   $('#onglets').classList.toggle('g7',O.length>=7);$('#onglets').style.gridTemplateColumns='repeat('+O.length+',1fr)';
   const V=Object.assign({or:()=>window.PORE?PORE.vue():'',progres:()=>window.vProgres?vProgres():'',regles:vRegles,groupe:vGroupe,seance:vSeance,etoile:vEtoile,poule:vPoule,envoi:vEnvoi},G6?G26V.vues():{});
   const ne=nonEnvoyees();
-  $('#main').innerHTML=(ne.length&&S.tab!=='envoi'&&S.tab!=='groupe'?`<button type="button" class="nonenvoye eps-av-ligne" data-act="tab" data-v="envoi">${AVM('envoyer')}<span>⚠ Séance ${ne.join(', ')} non envoyée au professeur — touche ici pour l’envoyer</span></button>`:'')+(V[S.tab]||vSeance)();
+  const moiSeg=MOI_T.includes(S.tab)&&O.some(o=>o[0]==='moi')?`<div class="moi-seg" role="tablist">${[['etoile','⭐ Étoile'],['progres','📈 Progrès']].concat(window.PORE&&PORE.actif()?[['or','🥇 Défis']]:[]).map(([k,t])=>`<button type="button" role="tab" aria-selected="${S.tab===k}" class="${S.tab===k?'ici':''}" data-act="tab" data-v="${k}">${t}</button>`).join('')}</div>`:'';
+  $('#main').innerHTML=(ne.length&&S.tab!=='envoi'&&S.tab!=='groupe'?`<button type="button" class="nonenvoye ne1" data-act="tab" data-v="envoi"><span>⚠ Séance ${ne.join(', ')} non envoyée</span><b>Envoyer ›</b></button>`:'')+moiSeg+(V[S.tab]||vSeance)();
 }
 
+const MOI_T=['etoile','progres','or'];   /* v1.23 : Étoile, Progrès et Défis regroupés dans l'onglet « Moi » */
 /* ----- Groupe ----- */
 function vGroupe(){
   const L=S.eleves.length?S.eleves.slice():[];while(L.length<3)L.push({id:'',nom:''});
@@ -292,10 +294,10 @@ function barreTourS(bas){const i=iSuivEl();if(i<0)return '';const pn=e=>esc(Stri
   return `<div class="eltour t${'abcd'[S.cur%4]}${bas?' bas':''}"><span>✏️ Saisies de <b>${pn(elv())}</b></span><button type="button" data-act="tourS" data-v="${i}">Passer aux saisies de ${pn(S.eleves[i])} ▶</button></div>`}
 function vSeance(){
   const E=elv(),n=S.seance,r=rec(E.id,n);
-  let h=`<h2>Séance ${n} · ${esc(E.nom)}</h2>${barreTourS()}
+  let h=`${barreTourS()}
   <label class="coche disp"><input type="checkbox" data-ch="disp" ${r.disp?'checked':''}> Aujourd’hui je suis dispensé(e)</label>
   ${r.disp?AVT('blesse','Dispensé(e) : tu travailles un rôle (coach, arbitrage) ou l’analyse, et tu arbitres en poule.'):''}`;
-  if(!r.axes[0]&&!r.axes[1]&&!derniereEtoile(E.id,n))h+=`<p class="avert">Commence par ton étoile (onglet Étoile) : elle te propose tes 2 axes les plus faibles.</p>`;
+  if(!r.axes[0]&&!r.axes[1]&&!derniereEtoile(E.id,n))h+=`<p class="avert">Commence par ton étoile (onglet Moi ⭐) : elle te propose tes 2 axes les plus faibles.</p>`;
   /* v1.19 : un seul axe affiché à la fois (onglets Axe 1 / Axe 2) : moins à lire sur le téléphone */
   const AX=S.axeOuv===1?1:0;
   h+=`<div class="axe-tabs" role="tablist">${[0,1].map(sl=>{const a_=axe(r.axes[sl]);return `<button type="button" role="tab" aria-selected="${sl===AX}" class="${sl===AX?'on':''} ${a_?famCl(a_):''}" data-act="axeTab" data-v="${sl}"><b>Axe ${sl+1}</b><small>${a_?esc(a_.n||a_.t||''):'à choisir'}</small></button>`}).join('')}</div>`;
@@ -390,7 +392,7 @@ function vEtoile(){
     <p><b>Score observé : ${score}</b> <span class="small muted">(1 × les 1 + 2 × les 2 + 3 × les 3)</span></p>
     <label class="ch" for="projet">Je prévois de gagner en…</label><input id="projet" type="text" data-ch="projet" value="${esc(gr.projet)}" placeholder="ex. service sur le revers et smash dès que possible">
   </details>`;
-  h+=`<section class="carte"><h3>2 · Je me situe sur mon étoile</h3><p class="small muted">Touche la pastille qui te décrit sur chaque axe. On se situe avec les faits notés, pas avec l’impression.${n===1?' <b>En L1, seulement les 3 axes de jeu</b> (Stratégie, Continuité, Mettre en difficulté) : les 4 autres se remplissent en L2-L3, quand on a vu ton engagement, ton analyse, ton coaching et ton arbitrage.':''}</p>
+  h+=`<section class="carte"><h3>2 · Je me situe sur mon étoile</h3><p class="small muted">Sur chaque axe, touche ton niveau dans la liste sous l’étoile. On se situe avec les faits notés, pas avec l’impression.${n===1?' <b>En L1, seulement les 3 axes de jeu</b> (Stratégie, Continuité, Mettre en difficulté) : les 4 autres se remplissent en L2-L3, quand on a vu ton engagement, ton analyse, ton coaching et ton arbitrage.':''}</p>
     <div class="radar">${radar(e,ref)}</div>
     ${ref?`<p class="small muted" style="text-align:center">Pointillés : ta 1re étoile (séance ${first.s}).</p>`:''}
     <div class="grille-etoile">${GA.axes.map(a=>`<div class="ax-row carte axe ${famCl(a)}" style="margin:0"><b>${esc(a.n)}</b> <span class="fam ${famCl(a)}">${ICOFAM[a.afl]||''}${a.afl}</span>
@@ -421,7 +423,7 @@ function vPoule(){
   let h=choixTour()+`<h2>Poule ${P.num} · séance ${n}${(S.tour||1)>1?' · tour '+S.tour:''}</h2><p class="muted small">${P.joueurs.length} joueurs · ${P.fmt==='1'?'1 manche':P.fmt+' manches gagnantes'} · un seul téléphone par poule saisit les scores.</p>`;
   h+=`<section class="carte"><h3>Les matchs</h3>${P.matchs.map((m,i)=>{const e=TTL.etatMatch(m,P.fmt),A=P.joueurs[m.a],B=P.joueurs[m.b];
     return `<div class="match"><div class="tete"><b>${i+1}. ${esc(A)} – ${esc(B)}</b><span id="mb-${i}">${badge(P,m)}</span></div>
-      <div class="rangee mq"><button type="button" class="bt mini orange" data-act="marque" data-m="${i}">🏓 Tableau de marque</button><button type="button" class="bt mini" data-act="projets" data-m="${i}">Projets${m.pj&&(m.pj[0]!=null||m.pj[1]!=null)?' ✓':''}</button></div>
+      <div class="rangee mq"><button type="button" class="bt mini orange" data-act="marque" data-m="${i}">🏓 Marque</button><button type="button" class="bt mini" data-act="projets" data-m="${i}">Projets${m.pj&&(m.pj[0]!=null||m.pj[1]!=null)?' ✓':''}</button></div>
       ${m.pj&&(m.pj[0]!=null||m.pj[1]!=null)?`<div class="small">${[0,1].filter(j=>m.pj[j]!=null).map(j=>`${esc((j?B:A).split(/\s+/)[0])} : ${esc(TTL.PROJETS[m.pj[j]])}${m.pjok&&m.pjok[j]!=null?(m.pjok[j]?' ✓ réussi':' ✗ non réussi'):''}`).join(' · ')}</div>`:''}
       <div class="small muted">${P.arbDisp?'🧑‍⚖️ Arbitre : '+esc(P.arbDisp)+' (dispensé)':m.arb!=null?'🧑‍⚖️ Arbitre-coach : '+esc(P.joueurs[m.arb]):'Pas d’arbitre libre : les joueurs comptent'}</div>
       <div class="sets">${[...Array(need)].map((_,s)=>{const v=(m.m||[])[s]||['',''];return `<span class="set"><input inputmode="numeric" pattern="[0-9]*" maxlength="2" data-ch="set" data-m="${i}" data-s="${s}" data-c="0" value="${esc(v[0])}" aria-label="Manche ${s+1}, points de ${esc(A)}">–<input inputmode="numeric" pattern="[0-9]*" maxlength="2" data-ch="set" data-m="${i}" data-s="${s}" data-c="1" value="${esc(v[1])}" aria-label="Manche ${s+1}, points de ${esc(B)}"></span>`}).join('')}
@@ -742,7 +744,7 @@ document.addEventListener('click',async ev=>{
   if(!S)return;
   const E=elv(),n=S.seance;
   switch(a){
-    case 'tab':S.tab=v;break;
+    case 'tab':S.tab=v==='moi'?(MOI_T.includes(S.moiT)?S.moiT:'etoile'):v;if(MOI_T.includes(S.tab))S.moiT=S.tab;break;
     case 'video':ouvrirVideo(b.dataset.u,b.dataset.t);return;
     case 'fermer':fermer();return;
     case 'tpartir':await montrerTransfert(+v);return;

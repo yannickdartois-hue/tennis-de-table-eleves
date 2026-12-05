@@ -22,7 +22,7 @@ function vProgres(){
   let h=`<h2>📈 Ma progression · ${esc(E.nom)}</h2>`;
   // Étoile
   h+=`<section class="carte"><h3>⭐ Mon étoile</h3>`;
-  if(!first)h+=`<p class="muted">Pas encore d’étoile. Va dans l’onglet Étoile pour te situer.</p>`;
+  if(!first)h+=`<p class="muted">Pas encore d’étoile. Va dans l’onglet Moi ⭐ pour te situer.</p>`;
   else{
     const deux=last&&last.s!==first.s;
     h+=`<div class="radar">${radarFixe(deux?last.e:first.e,deux?first.e:null)}</div>
