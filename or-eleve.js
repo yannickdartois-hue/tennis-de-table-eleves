@@ -32,7 +32,7 @@ function vue(){
   O.styles();
   const E=elv(),P=R(),L=defis(E.nom),nbClasse=liste().length||(S.eleves.length+1),max=O.maxDefis(P,nbClasse),b=O.bilan(P,L,0);
   const plein=L.length>=max;
-  let h=`<h2>🥇 Partenaire en Or · séance ${S.seance}</h2>${typeof barreTourS==='function'?barreTourS():''}
+  let h=`<h2 class="or-titre"><button type="button" class="or-logo" data-act="porimg" aria-label="Voir l’image en grand"><img src="img/partenaire-or.webp" alt=""></button>Partenaire en Or · séance ${S.seance}</h2>${typeof barreTourS==='function'?barreTourS():''}
   <div class="or-score"><div><b>${O.fr(b.pts)}</b><small>points</small></div><div><b>${b.nb}<small style="font-size:16px"> / ${max}</small></b><small>défis</small></div><div><b>${b.part}</b><small>partenaires</small></div></div>
   <section class="carte"><h3 style="margin-top:0">${plein?'Tous tes défis sont faits ! Bravo':'Défi réussi ? Touche le niveau'}</h3>
   <div class="or-niv">${P.n.map((x,i)=>`<button type="button" data-act="porniv" data-v="${i+1}" style="background:${O.COUL[i]}"${plein?' disabled':''}><i aria-hidden="true">${O.MED[i]}</i><span><b>${O.esc(x.nom)}</b><small>${O.esc(x.c)}</small></span><span class="pt">+${O.fr(x.pts)}</span></button>`).join('')}</div></section>
@@ -72,6 +72,7 @@ if(window.EPLUS)EPLUS.clic=async function(a,v,b,ev){
   if(a.slice(0,3)!=='por')return prec?prec(a,v,b,ev):false;
   if(!S)return true;
   switch(a){
+    case 'porimg':fen(`<div style="text-align:center"><img src="img/partenaire-or.webp" alt="Partenaire en Or" style="width:min(80vw,320px);border-radius:22%"></div><div class="rangee" style="margin-top:12px;justify-content:center"><button class="bt" type="button" data-act="fermer">Fermer</button></div>`);return true;
     case 'porniv':choisirPartenaire(+v);return true;
     case 'porok':{let p=v;if(!p){const t=document.getElementById('por-txt');p=t?t.value.trim().replace(/\s+/g,' '):''}noter(+b.dataset.k,p);return true}
     case 'porsuppr':{const E=elv(),L=defis(E.nom),i=L.findIndex(d=>d.id===v);if(i<0)return true;const d=L[i];
@@ -93,7 +94,7 @@ async function qrs(n){const G=brut(n);if(!G.length)return [];const nb=G.reduce((
 
 /* ---------- Mode d'emploi ---------- */
 function aide(){const A=window.EPS_AIDE;if(!A||!A.publics||A._or)return;const p=A.publics.find(x=>x.id==='eleve')||A.publics[0];if(!p)return;A._or=1;
-  p.chapitres.push({t:'🥇 Partenaire en Or (défis)',html:`<ul>
+  p.chapitres.push({t:'🥇 Partenaire en Or (défis)',html:`<p style="text-align:center"><img src="img/partenaire-or.webp" alt="" width="96" height="96" style="border-radius:22%"></p><ul>
 <li>Les jours où le professeur le prévoit, l’onglet <b>Défis</b> apparaît.</li>
 <li>Avec un partenaire, réussissez un défi : <b>bronze</b>, <b>argent</b> ou <b>or</b>. Le critère est écrit sur chaque bouton.</li>
 <li>Touchez le niveau réussi, puis le nom du partenaire. Le défi compte pour vous deux. Puis changez de partenaire.</li>
