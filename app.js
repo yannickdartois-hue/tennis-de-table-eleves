@@ -211,7 +211,7 @@ function vGroupe(){
   const choix=(e,i)=>{const pris=new Set(S.eleves.filter((x,j)=>j!==i).map(x=>x.nom));
     const hors=e.nom&&!C.eleves.includes(e.nom);
     return `<select id="g-e${i}" data-id="${esc(e.id)}"><option value="">${i===2?'— (si vous êtes 3) —':'— Choisir —'}</option>${hors?`<option selected>${esc(e.nom)}</option>`:''}${C.eleves.filter(n=>!pris.has(n)||n===e.nom).map(n=>`<option${n===e.nom?' selected':''}>${esc(n)}</option>`).join('')}</select>`};
-  return `<h2>Mon groupe</h2>
+  return `<h2>Mon groupe</h2><div class="rangee" style="margin:-4px 0 12px"><button class="bt mini noir" data-act="changer" type="button">🔒 Fermer le carnet · changer de groupe</button></div>
   ${C?`<div class="carte"><p style="margin:0"><b>Classe ${esc(C.classe)}</b> <span class="small muted">· liste reçue du professeur (${C.eleves.length} élèves)</span></p>
       ${L.map((e,i)=>`<label class="ch" for="g-e${i}">Élève ${'ABC'[i]}</label>${choix(e,i)}`).join('')}
       <div class="rangee" style="margin-top:14px"><button class="bt orange" type="button" data-act="gvalider">Enregistrer le groupe</button><button class="bt mini" type="button" data-act="qrclasse">Nouvelle liste de classe (QR)</button></div></div>`
