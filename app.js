@@ -57,7 +57,7 @@ async function enregistrer(){
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},CLEF,new TextEncoder().encode(JSON.stringify(S)));
   Object.assign(g,{classe:S.classe,noms:S.eleves.map(e=>e.nom.split(/\s+/)[0]),iv:b64(iv),data:b64(ct),vu:Date.now(),nonEnv:nonEnvoyees()});delete g.clair;
-  ecrireRoot();
+  ecrireRoot();try{window.EPSCours&&EPSCours.enregistre()}catch(e){}
 }
 async function ouvrir(id,code){
   const g=ROOT.groupes[id];
@@ -169,6 +169,12 @@ function vChoix(){
   :`<section class="carte"><h3>＋ Nouveau groupe</h3>${nouveau}</section>`}
   <div class="acc-outils"><button type="button" class="bt mini" data-act="demo">👀 Démo</button><button type="button" class="bt mini" data-act="demog26">👀 Démo GAREEPS 2026</button></div>`;
 }
+/* 10/12/2026 (eps-cours.js) : découverte guidée, une seule fois par téléphone */
+function decouverteGA(){if((typeof DEMO!=='undefined'&&DEMO)||!window.EPSCours||!S||!S.eleves.length||S.tab!=='seance')return;
+  EPSCours.decouverte({cle:'tennis-de-table-eleves:decouverte',ecrans:[
+   ['✏️ Qui saisit ?','Touche <b>ton prénom</b> en haut : chacun remplit ses axes et ses exercices sur le même téléphone.'],
+   ['🎯 Tes axes','La ligne <b>« ▶ À faire »</b> te dit toujours quoi faire maintenant : ton étoile, tes 2 axes, un exercice, le niveau atteint.'],
+   ['📤 En fin de cours','Onglet <b>📤 Envoyer</b> : montre le QR au prof. Tout est enregistré au fur et à mesure (<b>✓ Enregistré</b>).']]})}
 function rendre(){
   document.querySelectorAll('.barre .bt').forEach(x=>x.hidden=!S);
   if(!S){$('#sous').textContent='Choisis ton groupe';$('#seances').hidden=true;$('#qui').hidden=true;$('#onglets').hidden=true;$('#main').innerHTML=vChoix();return}
@@ -201,6 +207,7 @@ function rendre(){
   const ne=nonEnvoyees();
   const moiSeg=MOI_T.includes(S.tab)&&O.some(o=>o[0]==='moi')?`<div class="moi-seg" role="tablist">${[['etoile','⭐ Étoile'],['progres','📈 Progrès']].concat(window.PORE&&PORE.actif()?[['or','🥇 Défis']]:[]).map(([k,t])=>`<button type="button" role="tab" aria-selected="${S.tab===k}" class="${S.tab===k?'ici':''}" data-act="tab" data-v="${k}">${t}</button>`).join('')}</div>`:'';
   $('#main').innerHTML=(ne.length&&S.tab!=='envoi'&&S.tab!=='groupe'?`<button type="button" class="nonenvoye ne1" data-act="tab" data-v="envoi"><span>⚠ Séance ${ne.join(', ')} non envoyée</span><b>Envoyer ›</b></button>`:'')+moiSeg+(V[S.tab]||vSeance)();
+  decouverteGA();
 }
 
 const MOI_T=['etoile','progres','or'];   /* v1.23 : Étoile, Progrès et Défis regroupés dans l'onglet « Moi » */
@@ -292,9 +299,16 @@ function pastilles(act,attrs,v){
 function iSuivEl(){const n=S&&S.eleves?S.eleves.length:0;return n>1?(S.cur+1)%n:-1}
 function barreTourS(bas){const i=iSuivEl();if(i<0)return '';const pn=e=>esc(String(e.nom||'').split(/\s+/)[0]||e.nom);
   return `<div class="eltour t${'abcd'[S.cur%4]}${bas?' bas':''}"><span>✏️ Saisies de <b>${pn(elv())}</b></span><button type="button" data-act="tourS" data-v="${i}">Passer aux saisies de ${pn(S.eleves[i])} ▶</button></div>`}
+/* 10/12/2026 (eps-cours.js) : ligne « ▶ À faire » — la prochaine action de l'élève qui saisit */
+function aFaireGA(E,n,r){if(!window.EPSCours||r.disp)return '';let t='';
+  if(!r.axes[0]&&!r.axes[1])t=derniereEtoile(E.id,n)?'choisis tes 2 axes de travail ci-dessous':'fais ton étoile (onglet Moi ⭐) : elle te propose tes 2 axes';
+  else{for(const sl of [0,1]){if(!r.axes[sl]){t='choisis ton axe '+(sl+1);break}const L=r.exos.filter(x=>x.slot===sl);
+      if(!L.some(x=>x.ex)){t='axe '+(sl+1)+' : choisis un exercice';break}if(L.some(x=>x.ex&&!x.niv)){t='axe '+(sl+1)+' : touche le niveau que tu as atteint';break}}
+    if(!t)t=nonEnvoyees().some(x=>+x===+n)?'tes axes sont remplis : joue ta poule, puis 📤 Envoyer en fin de cours':'séance envoyée ✓'}
+  return EPSCours.aFaire((E.nom||'').split(/\s+/)[0],t)}
 function vSeance(){
   const E=elv(),n=S.seance,r=rec(E.id,n);
-  let h=`${barreTourS()}
+  let h=`${barreTourS()}${aFaireGA(E,n,r)}
   <label class="coche disp"><input type="checkbox" data-ch="disp" ${r.disp?'checked':''}> Aujourd’hui je suis dispensé(e)</label>
   ${r.disp?AVT('blesse','Dispensé(e) : tu travailles un rôle (coach, arbitrage) ou l’analyse, et tu arbitres en poule.'):''}`;
   if(!r.axes[0]&&!r.axes[1]&&!derniereEtoile(E.id,n))h+=`<p class="avert">Commence par ton étoile (onglet Moi ⭐) : elle te propose tes 2 axes les plus faibles.</p>`;
@@ -526,8 +540,13 @@ function fichiers(n){
   if(window.PORE)PORE.fichiers(n).forEach(f=>L.push(f)); // Partenaire en Or (défis du groupe)
   return L;
 }
+/* 10/12/2026 (eps-cours.js) : en tête de l'onglet Envoyer, ce qui manque encore à chacun (30 s pour compléter avant le QR) */
+function manquesGA(E,n){const r=rec(E.id,n),m=[];if(r.disp)return m;
+  if(!r.axes[0]&&!r.axes[1])return ['axes de travail'];
+  [0,1].forEach(sl=>{if(!r.axes[sl])return;const L=r.exos.filter(x=>x.slot===sl);if(!L.some(x=>x.ex))m.push('exercice axe '+(sl+1));else if(L.some(x=>x.ex&&!x.niv))m.push('niveau atteint axe '+(sl+1))});return m}
 function vEnvoi(){
   const n=S.seance,F=fichiers(n),ev=S.envoi[n]||{},LET='ABC';
+  const ctrl=window.EPSCours?EPSCours.finCours({titre:'Avant le QR · séance '+n,lignes:S.eleves.map(E=>({nom:(E.nom||'').split(/\s+/)[0],manques:manquesGA(E,n)}))}):'';
   const resume=o=>{const nx=o.exercices.length,nn=o.exercices.filter(e=>e.niveau).length,L=[];
     if(o.axes.length)L.push(o.axes.length+' axe'+(o.axes.length>1?'s':''));
     if(nx)L.push(nx+' exercice'+(nx>1?'s':'')+(nn?' ('+nn+' niveau'+(nn>1?'x':'')+' coché'+(nn>1?'s':'')+')':''));
@@ -538,7 +557,7 @@ function vEnvoi(){
     return `<li class="${o?'':'manque'}"><span class="lettre">${LET[k]}</span><span><b>${esc(E.nom)}</b><small>${o?esc(resume(o))||'séance ouverte, rien de coché':'rien de saisi'}</small></span>${o?'<em>✓</em>':''}</li>`}).join('');
   const autres=F.filter(f=>f.o.type==='poule');
   const heure=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  return `<h2>Fin de séance ${n}</h2>${(ev.qr||ev.fichier)&&F.length&&!nonEnvoyees().includes(n)?AVT('bravo','Séance envoyée. Bravo, à la prochaine !'):''}
+  return `<h2>Fin de séance ${n}</h2>${(ev.qr||ev.fichier)&&F.length&&!nonEnvoyees().includes(n)?AVT('bravo','Séance envoyée. Bravo, à la prochaine !'):ctrl}
   <section class="carte"><h3>Ma séance du jour</h3><ul class="envoi">${lignes}</ul>
     ${autres.length?`<p class="small muted">Résultats de poule envoyés aussi pour : ${autres.map(f=>esc(f.o.eleve)).join(', ')}.</p>`:''}
     ${S.eleves.some(E=>!exportEleve(E,n))?`<p class="avert small">Chaque élève choisit son prénom en haut de l’écran avant de saisir ses exercices.</p>`:''}</section>
