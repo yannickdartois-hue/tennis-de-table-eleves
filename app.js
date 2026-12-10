@@ -888,7 +888,7 @@ rendre();
 
 /* Séance du jour (eps-code.js v2, commun) : la saisie ne s’ouvre qu’en cours, en scannant le QR du jour du professeur (2 h). Aucun code à taper. */
 /* v1.17 : QR du jour obligatoire pour tous les carnets (cleObligatoire) ; un carnet sans classe, ou dont la classe est écrite autrement, prend celle du QR */
-function classeQR(o){if(!S||(typeof DEMO!=='undefined'&&DEMO)||!o||o.t!=='C'||!o.c||S.classe===o.c)return;const n=c=>String(c||'').toUpperCase().replace(/\s+/g,'');if(!S.classe||n(S.classe)===n(o.c)){S.classe=o.c;sauver()}}
+function classeQR(o){if(!S||(typeof DEMO!=='undefined'&&DEMO)||!o||o.t!=='C'||!o.c||S.classe===o.c)return;const n=c=>String(c||'').toUpperCase().replace(/\s+/g,'');if(!S.classe||n(S.classe)===n(o.c)){S.classe=o.c;sauver()}else if(window.EPSCours&&EPSCours.changerClasse(S.classe,o,S.eleves.map(e=>e.nom))){S.classe=o.c;sauver()}}
 if(window.EPSCode)EPSCode.eleve({qrRelai:async o=>TTQR.svgQR(await TTQR.encoder(o)),app:'tte',qrApp:'TTE',scanner:v=>TTQR.scanner(async t=>{let o;try{o=await TTQR.decoder(t)}catch(e){throw new Error('Ce QR n’est pas un QR de cette appli. Demande le QR du jour à ton professeur.')}classeQR(o);await v(o);return recevoirClasse(o)},{titre:'QR du jour',aide:'Scanne le QR affiché par le professeur : la séance s’ouvre.'}),
   classe:()=>S?(S.classe||'—'):'',cleObligatoire:true,seance:()=>S?String(S.seance):'',seances:()=>Array.from({length:NB_SEANCES},(_,i)=>String(i+1)),nom:s=>'Séance '+s,
   ouvrir:s=>{if(!S)return;S.seance=+s;S.jours=S.jours||{};S.jours[today()]=+s;S.tour=1;sauver();rendre()},
