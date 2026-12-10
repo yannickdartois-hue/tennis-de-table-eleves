@@ -225,7 +225,7 @@ function vGroupe(){
    :`<div class="carte"><h3>1. Scanner le QR de la classe</h3><p class="small muted">Le professeur l’affiche au premier cours. Il donne la classe et la liste des élèves.</p>
       <button class="bt orange" type="button" data-act="qrclasse">Scanner le QR de la classe</button></div>
     <details class="carte"><summary class="small">Pas de QR ? Saisir à la main</summary>
-      <label class="ch" for="g-classe">Classe</label><input id="g-classe" type="text" placeholder="1G3" value="${esc(S.classe)}" autocomplete="off">
+      <input id="g-classe" type="hidden" value="${esc(S.classe)}"><p class="small muted">La classe n’est plus à taper : elle arrive avec le QR du professeur.</p>
       ${L.map((e,i)=>`<label class="ch" for="g-e${i}">Élève ${'ABC'[i]}${i===2?' (si vous êtes 3)':''}</label><input id="g-e${i}" data-id="${esc(e.id)}" type="text" placeholder="Prénom Nom" value="${esc(e.nom)}" autocomplete="off">`).join('')}
       <div class="rangee" style="margin-top:14px"><button class="bt orange" type="button" data-act="gvalider">Enregistrer le groupe</button></div></details>`}
   <div class="carte"><h3>Un élève change de groupe</h3>
@@ -588,7 +588,10 @@ async function montrerTransfert(i){
 }
 function recevoirClasse(o){
   if(o.t!=='C')throw new Error('Ce n’est pas le QR de la classe.');
-  const cfg={classe:o.c,eleves:o.l||[],lien:o.u||'',k:o.k||''};
+  /* 11/12/2026 : QR du cours léger (leg, sans liste ni lien ni clé) → on garde ce que le téléphone connaît déjà */
+  const lg=!!o.leg,av=lg?(ROOT.classes[o.c]||(S&&S.classe===o.c&&S.cfg)||{}):{};
+  const cfg=Object.assign(lg?JSON.parse(JSON.stringify(av)):{},{classe:o.c,eleves:o.l||av.eleves||[],lien:o.u!=null?o.u:(av.lien||''),k:o.k||av.k||''});
+  if(lg&&!cfg.eleves.length&&(!S||(S.eleves.length&&S.classe&&S.classe!==o.c)))throw new Error('Ce QR ouvre la séance du jour. Pour créer ton groupe sur ce téléphone, demande au professeur le « QR d’inscription » (avec la liste de la classe).');
   if(o.po)cfg.po=o.po; // Partenaire en Or : niveaux, règles, séances où l'onglet Défis apparaît
   if(o.pa){cfg.pa=o.pa;if(o.pal)cfg.pal=o.pal;if(o.pp)cfg.pp=o.pp;if(o.h)cfg.h=o.h;if(o.gr)cfg.gr=o.gr;if(o.atp)cfg.atp=o.atp;if(o.ap)cfg.atpPal=o.ap} // parcours de la classe (GAREEPS 2026 : paliers, polygones et choix déjà reçus)
   if(window.EPSCode)EPSCode.memoriserCle(o.c,o.cc);
@@ -597,7 +600,7 @@ function recevoirClasse(o){
   ecrireRoot(); // les autres groupes de la classe recevront la nouvelle liste à leur ouverture
   if(!S||(S.eleves.length&&S.classe&&S.classe!==o.c)){setTimeout(()=>{if(S)verrouiller().then(rendre);demanderCode('Nouveau groupe · '+o.c,'Choisissez un code secret de 4 chiffres. Retenez-le : il sera demandé à chaque cours.',c=>nouveauGroupe(o.c,c),true)},300);return 'Classe '+o.c+' enregistrée.'}
   S.cfg=JSON.parse(JSON.stringify(cfg));S.classe=o.c;sauver();rendre();
-  return 'Classe '+o.c+' : '+(o.l||[]).length+' élèves'+(o.pa==='g26'?' · parcours GAREEPS 2026':'')+'.';
+  return 'Classe '+o.c+' : '+cfg.eleves.length+' élèves'+(o.pa==='g26'?' · parcours GAREEPS 2026':'')+'.';
 }
 function accueillir(o){
   if(o.t!=='T')throw new Error('Ce n’est pas un QR de changement de groupe.');
