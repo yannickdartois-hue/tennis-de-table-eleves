@@ -8,7 +8,7 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 </ul>`},
 
 {t:'Commencer (premier cours)',html:`<ol>
-<li><b>Mon groupe</b> → <span class="bouton">Scanner le QR de la classe</span> : vise le QR que le professeur affiche.</li>
+<li><b>Mon groupe</b> → <span class="bouton">Scanner le QR de la classe</span> : vise le QR que le professeur affiche (le <b>QR d’inscription</b>, avec la liste de la classe).</li>
 <li>Choisissez vos noms dans la liste (2 ou 3 élèves par tablette).</li>
 <li>Choisissez un <b>code secret à 4 chiffres</b> et retenez-le : il ouvre votre carnet à chaque cours. Un autre groupe ne peut pas le lire.</li>
 </ol><p class="astuce">Aux cours suivants : touche le nom de ton groupe sur l’accueil, puis le code.</p>`},
@@ -66,7 +66,7 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 {t:'Démo',html:`<p>Lien <b>…/tennis-de-table-eleves/?demo=g26</b> : un groupe fictif sur le parcours GAREEPS 2026 (rien n’est enregistré).</p>`}]},
 {id:'prof',titre:'Professeur',chapitres:[
 {t:'Mettre en place',html:`<ol><li>Outil prof → <b>Classes</b> : import Pronote, lien de dépôt du Nuage (« Demande de fichier »).</li>
-<li>Premier cours : <b>QR de démarrage</b> affiché, chaque tablette le scanne (Mon groupe).</li>
+<li>Premier cours : <b>QR d’inscription</b> affiché (bouton « 📋 Nouveau téléphone ? » sous le QR de démarrage), chaque tablette le scanne (Mon groupe).</li>
 <li>Une tablette garde un carnet chiffré par groupe, toutes classes confondues.</li></ol>`},
 {t:'Récupérer les séances',html:`<ul><li>QR scannés à la suite dans l’outil prof (Importer), ou fichiers du Nuage (.zip).</li>
 <li>Poules du jour : Pilotage → « Poules du jour » → un QR par table.</li></ul>`},
