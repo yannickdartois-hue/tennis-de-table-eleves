@@ -265,6 +265,16 @@ function vDispense(E,quoi){
     <li><b>Arbitrer au tournoi ATP</b> : onglet ATP, tu saisis les matchs.</li></ul>
   <p class="small" style="margin:10px 0 0"><b>Noté sur ce téléphone aujourd’hui :</b> ${sce?'SCE marquée · ':''}${srp} SRP observée${srp>1?'s':''} · ${arb} match${arb>1?'s':''} ATP arbitré${arb>1?'s':''}. Ce que tu fais sur le téléphone d’un camarade part avec son envoi.</p></section>`;
 }
+/* 11/12/2026 : adversaires de la SRP rangés par classement ATP (rang et points), les 2 au-dessus et les 2 en dessous en tête */
+function optAdv(cl,moi,choisi){
+  const o=(n,lib)=>`<option value="${esc(n)}"${choisi===n?' selected':''}>${esc(lib||n)}</option>`;
+  const C=window.ATP26&&ATP26.classement?ATP26.classement():null;
+  if(!C||C.r[moi]==null)return cl.map(n=>o(n)).join('')+(C?'':'<option disabled>(pas encore de classement ATP)</option>');
+  const ord=cl.slice().sort((x,y)=>(C.r[x]||999)-(C.r[y]||999)||x.localeCompare(y,'fr')),rg=k=>k===1?'1er':k+'e',lib=n=>(C.r[n]?rg(C.r[n])+' · ':'')+n+' · '+String(C.p(n)).replace('.',',')+(C.p(n)>1?' pts':' pt');
+  const tous=ord.concat([moi]).sort((x,y)=>(C.r[x]||999)-(C.r[y]||999)||x.localeCompare(y,'fr')),i=tous.indexOf(moi);
+  const pres=tous.slice(Math.max(0,i-2),i).concat(tous.slice(i+1,i+3));
+  return `<optgroup label="Proches de toi (tu es ${rg(C.r[moi])})">${pres.map(n=>o(n,lib(n))).join('')}</optgroup><optgroup label="Toute la classe">${ord.map(n=>pres.includes(n)?o(n,lib(n)).replace(' selected',''):o(n,lib(n))).join('')}</optgroup>`;
+}
 function vSRP(){
   const E=elv(),r=g6r(E),ch=choixDe(E.nom),cur=S.g6k&&S.g6k[E.id]||ch[0]||'R';
   const L=r.g26.srp;
@@ -279,7 +289,7 @@ function vSRP(){
     <em>${r2>=0?'Mon '+(r2?r2+1+'e':'1er')+' choix · ':''}${f.length?f.length+' match'+(f.length>1?'s':'')+' · meilleur : degré '+Math.max(...f.map(x=>x.deg)):'pas encore jouée'}</em></button>`}).join('');
   const d=G26.srp[G26.brK[cur].srp-1],cl=(S.cfg&&S.cfg.eleves||[]).filter(n=>n!==E.nom),sel=S.g6sel||{};
   h+=`<section class="carte">${imgBonus(cur,150)}<h3 style="margin-top:10px">SRP ${d.n} · ${esc(d.t)}</h3><p style="margin-top:0">${esc(d.obj)}</p><p class="small"><b>Bonus ×${d.x} :</b> ${esc(d.bon)}.</p>
-  <label class="ch" for="g6adv">Adversaire (proche de toi au classement ATP)</label><select id="g6adv"><option value="">— Choisir —</option>${cl.map(n=>`<option${sel.adv===n?' selected':''}>${esc(n)}</option>`).join('')}</select>
+  <label class="ch" for="g6adv">Adversaire (proche de toi au classement ATP)</label><select id="g6adv"><option value="">— Choisir —</option>${optAdv(cl,E.nom,sel.adv)}</select>
   <label class="ch" for="g6ob">Mon observateur</label><select id="g6ob"><option value="">— Choisir —</option>${cl.map(n=>`<option${sel.obs===n?' selected':''}>${esc(n)}</option>`).join('')}</select>
   <p style="margin:12px 0 4px"><b>Qui sert en premier ?</b></p><div class="rangee"><button type="button" class="bt orange" data-act="g6sgo" data-v="moi">${esc(prenom(E.nom))}</button><button type="button" class="bt orange" data-act="g6sgo" data-v="adv">L’adversaire</button></div></section>`;
   const faits=L.map((x,i)=>[x,i]).filter(([x])=>(x.b||'').length>=NB);

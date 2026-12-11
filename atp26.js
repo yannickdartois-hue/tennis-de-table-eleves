@@ -223,6 +223,8 @@ async function montrerQRMatch(m){
 function brut(n){return ((S.atp||{})[n]||[]).filter(m=>m.fini).map(m=>({id:m.id,a:m.a,b:m.b,arb:m.arb||'',sa:m.sa,sb:m.sb,ts:m.ts,d:m.d,av1:m.av1||'',av2:m.av2||''}))}
 window.ATP26={
   vue:vATP,envoyer,
+  /* 11/12/2026 : classement de départ pour la liste des adversaires de la SRP ({} sans classement) */
+  classement(){const D=depart();if(!D||!D.p)return null;return {r:rangs(),p:n=>pts(n)}},
   fichiers(n){const L=brut(n);if(!L.length)return [];
     return [{nom:TTL.nomFichier(S.classe,'ATP_'+(S.eleves.map(e=>prenom(e.nom)).join('-')||'tel'),n,'atp'),o:{app:'tennis-de-table-eleves',version:VERSION,type:'atp',activite:'Tennis de table',classe:S.classe,seance:n,date:today(),exportedAt:new Date().toISOString(),saisiPar:S.eleves.map(e=>e.nom).join(', '),matchs:L}}]},
   async qrs(n){const L=brut(n);if(!L.length)return [];
