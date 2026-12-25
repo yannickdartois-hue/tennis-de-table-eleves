@@ -336,6 +336,18 @@ function peindreSRP(){
 /* =================== STOM =================== */
 function niveauStom(E,k,at){let best=0;seancesDe(E.id).forEach(n=>{const r=S.d[E.id][n];((r.g26&&r.g26.stom)||[]).forEach(y=>{if(y.k===k&&y.at===at)best=Math.max(best,y.ok||0)})});return best}
 function okEssai(a,nv,v){if(v===''||v==null||isNaN(v))return false;return a.moins?+v<a.s[nv-1]:+v>=a.s[nv-1]}
+/* 25/12/2026 : l'essai est jugé quand le nombre est complet. Atelier « moins, c'est mieux » : en quittant la case (12 était
+   validé dès le « 1 »). Corriger le dernier essai tapé corrige aussi le niveau qu'il avait donné ; les niveaux déjà acquis restent.
+   x.en = niveau choisi quand chaque essai a été tapé : au niveau 2 les conditions changent (petite cible, revers…), toucher « Niveau 2 »
+   ne doit pas le valider avec les essais du niveau 1. */
+let DERN=null; // {cle: élève|séance|atelier|essai, avant: niveau acquis avant cet essai}
+function jugerEssai(t){
+  const E=elv(),r=g6r(E),{k,at}=S.g6s[E.id],a=G26.stom.find(s=>s.k===k).at[at-1],x=r.g26.stom.find(y=>y.k===k&&y.at===at);if(!x)return;
+  const cle=[E.id,S.seance,k,at,t.dataset.i].join('|'),v=x.e[+t.dataset.i],av=x.ok||0;if(!DERN||DERN.cle!==cle)DERN={cle,avant:av};
+  t.classList.toggle('ok',okEssai(a,x.nv,v));x.ok=Math.max(DERN.avant,okEssai(a,x.nv,v)?x.nv:0);
+  if(x.ok!==av){touche(r);sauver();if(x.ok>av)toast('🎉 Niveau '+x.ok+' atteint !');setTimeout(()=>{if(S&&S.tab==='stom')rendre()},50)}
+}
+document.addEventListener('change',ev=>{const t=ev.target;if(S&&t.dataset&&t.dataset.g6==='ess')jugerEssai(t)});
 function vSTOM(){
   const E=elv(),r=g6r(E),SL=S.g6s||(S.g6s={});
   const ch=choixDe(E.nom),lastS=[...r.g26.srp].reverse().find(x=>(x.b||'').length>=NB);
@@ -346,7 +358,7 @@ function vSTOM(){
     let x=r.g26.stom.find(y=>y.k===k&&y.at===at);
     const nv=(x&&x.nv)||Math.min(2,niveauStom(E,k,at)+1);
     const vid=a.ex&&window.VID&&VID.ex[a.ex],src=a.ex&&typeof IMG_EX!=='undefined'&&IMG_EX.has(a.ex)?'img/ex'+a.ex+'.jpg':'';
-    const ess=(x&&x.e)||[];
+    const ess=(x&&x.e)||[],en=i=>(x&&x.en||[])[i]||nv,autre=i=>ess[i]!=null&&ess[i]!==''&&en(i)!==nv;
     return `<h2>${b.ic} ${esc(a.jeu)} <span class="small muted" style="font-weight:400">· STOM ${esc(D.t)}, atelier ${a.n}</span></h2>
     <p style="margin:0"><button type="button" class="bt mini" data-act="g6stomliste">← Les 3 ateliers</button></p>
     ${src||vid?illustration(src,vid,a.jeu,''):`<div class="illus sans"><span class="sansimg">${esc(a.t)}</span><span class="lv">Image et vidéo à venir</span></div>`}
@@ -355,7 +367,7 @@ function vSTOM(){
     <div class="g6k">Critères de réalisation</div><ul class="small" style="margin:0;padding-left:20px">${a.cr.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
     <div class="g6k">Critères de réussite</div><div class="g6chips">${[1,2].map(v=>`<button type="button" data-act="g6nv" data-v="${v}" class="${nv===v?'on':''}">Niveau ${v} : ${esc(a.nv[v-1])}</button>`).join('')}</div></section>
     <section class="carte"><h3>Mes essais <span class="small muted" style="font-weight:400">· ${esc(a.u)}${a.moins?' (moins, c’est mieux)':''}, sur ${a.b}</span></h3>
-    <div class="g6ess">${[0,1,2,3,4].map(i=>`<label>Essai ${i+1}<input type="number" inputmode="numeric" min="0" max="${a.b}" data-g6="ess" data-i="${i}" value="${ess[i]==null?'':esc(ess[i])}" class="${okEssai(a,nv,ess[i])?'ok':''}"></label>`).join('')}</div>
+    <div class="g6ess">${[0,1,2,3,4].map(i=>`<label>Essai ${i+1}<input type="number" inputmode="numeric" min="0" max="${a.b}" data-g6="ess" data-i="${i}" value="${ess[i]==null?'':esc(ess[i])}" class="${okEssai(a,en(i),ess[i])?'ok':''}">${autre(i)?'<small>niv. '+en(i)+'</small>':''}</label>`).join('')}</div>
     ${x&&x.ok>=nv?`<div class="g6aide">🎉 Niveau ${nv} atteint !${nv<2?' Essaie maintenant le niveau 2.':''}</div>`:`<p class="small muted">Objectif niveau ${nv} : ${esc(a.nv[nv-1])}.</p>`}
     <p class="small muted">L’observateur compte et note chaque essai.</p></section>
     <div class="g6va">↩️ Après l’atelier, je retourne jouer la <b>SRP ${b.srp} · ${esc(G26.srp[b.srp-1].t)}</b> pour réinvestir. <button type="button" class="bt mini" data-act="g6verssrp" data-v="${k}">Aller en SRP</button></div>`;
@@ -391,6 +403,34 @@ async function qrs(n){const t=tables()[n],atp=window.ATP26?await ATP26.qrs(n):[]
     m:t.m.map(m=>[m.srv||'',(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),m.dec||'',m.av?['a','b'].map(c=>m.av[c]?[cut(m.av[c].pj,90),Object.values(m.av[c].f||{}).flat().slice(0,6),(m.av[c].fo||[]).slice(0,4)]:0):0]),
     bl:t.bil||{}};if(t.dsp)q.dsp=t.dsp;
   return atp.concat([{titre:'SCE '+t.sce+' · table '+t.tab+' (les 4 joueurs)',txt:await chaineBrute(q)}]);
+}
+
+/* ---------- Onglet Envoyer : ce que chacun a fait dans ce parcours (25/12/2026) ----------
+   avant : ce qui est commencé et pas fini (rien si tout est fini) ; lignes : une par élève, plus la table de SCE et le tournoi ; note. */
+function envoi(n){
+  const t=tables()[n],A=(S.atp||{})[n]||[],s=k=>k>1?'s':'',reste=[],LET='ABC';
+  const joue=t&&t.m.some(m=>(m.b||[]).length),faits=t?t.m.filter(finiM).length:0,sansPrio=t&&faits===4?t.J.filter((j,p)=>!((t.bil||{})[p]||[]).length):[];
+  let rien=false;
+  const L=S.eleves.map((E,i)=>{const r=(S.d[E.id]||{})[n]||{},g=r.g26||{},f=[];
+    if(r.disp)f.push('dispensé(e)');
+    if(joue&&t.J.includes(E.nom))f.push('SCE '+t.sce);if(t&&t.dsp===E.nom)f.push('SCE '+t.sce+' marquée');
+    const sf=(g.srp||[]).filter(x=>(x.b||'').length>=NB).length,st=(g.stom||[]).filter(y=>(y.e||[]).some(v=>v!==''&&v!=null)).length;
+    if(sf)f.push(sf+' match'+(sf>1?'s':'')+' à thème (SRP)');if(st)f.push(st+' atelier'+s(st)+' STOM');
+    (g.srp||[]).filter(x=>(x.b||'').length&&x.b.length<NB).forEach(x=>reste.push(`<b>${esc(prenom(E.nom))}</b> : SRP ${G26.brK[x.k].srp} contre ${esc(prenom(x.adv))}, balle ${x.b.length} sur ${NB}`));
+    const aj=A.filter(m=>m.fini&&(m.a===E.nom||m.b===E.nom)).length,ar=A.filter(m=>m.fini&&m.arb===E.nom).length;
+    if(aj)f.push(aj+' match'+(aj>1?'s':'')+' ATP');if(ar)f.push(ar+' arbitrage'+s(ar));
+    toursDe(n).forEach(([,Q])=>{if(Q.joueurs.includes(E.nom))f.push('poule '+Q.num);else if(Q.arbDisp===E.nom)f.push('arbitre de la poule '+Q.num)});
+    if(!f.length)rien=true;
+    return `<li><span class="lettre">${LET[i]}</span><span><b>${esc(E.nom)}</b><small>${f.map(esc).join(' · ')||'rien de saisi sur ce téléphone'}</small></span>${f.length?'<em>✓</em>':''}</li>`});
+  if(joue){L.push(`<li><span class="lettre">🧪</span><span><b>Table ${esc(t.tab)} · SCE ${t.sce}</b><small>${t.J.map(j=>esc(prenom(j))).join(', ')} : ${faits} match${faits>1?'s':''} sur 4</small></span>${faits===4?'<em>✓</em>':''}</li>`);
+    if(faits<4)reste.push(`<b>Table ${esc(t.tab)}</b> : encore ${4-faits} match${4-faits>1?'s':''} de SCE`);
+    else if(sansPrio.length)reste.push(`<b>Table ${esc(t.tab)}</b> : priorités à choisir pour ${sansPrio.map(j=>esc(prenom(j))).join(', ')} (onglet SCE)`)}
+  const af=A.filter(m=>m.fini).length,ac=A.find(m=>!m.fini);
+  if(af)L.push(`<li><span class="lettre">🥇</span><span><b>Tournoi ATP</b><small>${af} match${af>1?'s':''} saisi${s(af)} sur ce téléphone</small></span><em>✓</em></li>`);
+  if(ac)reste.push(`<b>ATP</b> : ${esc(prenom(ac.a))} – ${esc(prenom(ac.b))}, ${ac.sa}-${ac.sb} (part seulement quand le match est validé)`);
+  return {lignes:L.join(''),
+    avant:reste.length?`<section class="carte"><h3>⏳ Pas encore fini</h3><ul class="small" style="margin:0;padding-left:20px">${reste.map(x=>'<li>'+x+'</li>').join('')}</ul><p class="small" style="margin:8px 0 0">Finis si tu as le temps. Sinon, envoie quand même.</p></section>`:'',
+    note:rien?'<p class="small muted">Rien à ton nom ? C’est normal si ta SCE ou tes matchs sont sur le téléphone d’un camarade : il les envoie pour toi. Pour SRP et STOM, touche ton prénom en haut de l’écran avant de saisir.</p>':''};
 }
 
 /* =================== Actions =================== */
@@ -456,8 +496,7 @@ EPLUS.clic=async function(a,v,b,ev){
     case 'g6atelier':{S.g6s=S.g6s||{};const E=elv(),cur=S.g6s[E.id]||{};const r=g6r(E),lastS=[...r.g26.srp].reverse().find(x=>(x.b||'').length>=NB);
       S.g6s[E.id]={k:cur.k||(lastS&&lastS.k)||choixDe(E.nom)[0]||'R',at:+v};sauver();rendre();window.scrollTo(0,0);return true}
     case 'g6stomliste':{const E=elv();S.g6s[E.id].at=null;sauver();rendre();return true}
-    case 'g6nv':{const E=elv(),r=g6r(E),{k,at}=S.g6s[E.id];let x=r.g26.stom.find(y=>y.k===k&&y.at===at);if(!x){x={k,at,nv:+v,e:[],ok:0};r.g26.stom.push(x)}x.nv=+v;
-      const a=G26.stom.find(s=>s.k===k).at[at-1];x.ok=Math.max(x.ok||0,...[1,2].filter(l=>x.e.some(e=>okEssai(a,l,e))&&l<=x.nv));touche(r);sauver();rendre();return true}
+    case 'g6nv':{DERN=null;const E=elv(),r=g6r(E),{k,at}=S.g6s[E.id];let x=r.g26.stom.find(y=>y.k===k&&y.at===at);if(!x){x={k,at,nv:+v,e:[],ok:0};r.g26.stom.push(x)}x.en=x.e.map((e,i)=>(x.en||[])[i]||x.nv);x.nv=+v;touche(r);sauver();rendre();return true}
   }
   return true;
 };
@@ -468,10 +507,8 @@ document.addEventListener('input',ev=>{
   if(c==='ess'){const E=elv(),r=g6r(E),{k,at}=S.g6s[E.id],a=G26.stom.find(s=>s.k===k).at[at-1];
     let x=r.g26.stom.find(y=>y.k===k&&y.at===at);
     if(!x){x={k,at,nv:Math.min(2,niveauStom(E,k,at)+1),e:[],ok:0};r.g26.stom.push(x)}
-    const v=t.value.replace(/\D/g,'').slice(0,3);x.e[+t.dataset.i]=v===''?'':Math.min(a.b,+v);
-    t.classList.toggle('ok',okEssai(a,x.nv,x.e[+t.dataset.i]));
-    const avant=x.ok||0;if(okEssai(a,x.nv,x.e[+t.dataset.i]))x.ok=Math.max(avant,x.nv);
-    touche(r);sauver();if(x.ok>avant){toast('🎉 Niveau '+x.ok+' atteint !');setTimeout(rendre,50)}
+    const v=t.value.replace(/\D/g,'').slice(0,3);x.en=x.en||x.e.map(()=>x.nv);x.en[+t.dataset.i]=x.nv;x.e[+t.dataset.i]=v===''?'':Math.min(a.b,+v);
+    touche(r);sauver();if(a.moins)t.classList.remove('ok');else jugerEssai(t);
   }
 });
 
@@ -481,7 +518,7 @@ window.G26V={
   onglets:()=>[['sce','🧪','SCE'],['srp','🏓','SRP'],['stom','🛠️','STOM'],['atp','🥇','ATP'],['poule','🏆','Poule'],['regles','📖','Règles'],['envoi','📤','Envoyer']],
   vues:()=>({sce:vSCE,srp:vSRP,stom:vSTOM,regles:vReglesG26,atp:()=>window.ATP26?ATP26.vue():''}),
   parEleve:['srp','stom'],
-  export:exportEleve,fichiers,qrs,
+  export:exportEleve,fichiers,qrs,envoi,
   polygone,totaux
 };
 })();

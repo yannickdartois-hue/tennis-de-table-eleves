@@ -545,8 +545,9 @@ function manquesGA(E,n){const r=rec(E.id,n),m=[];if(r.disp)return m;
   if(!r.axes[0]&&!r.axes[1])return ['axes de travail'];
   [0,1].forEach(sl=>{if(!r.axes[sl])return;const L=r.exos.filter(x=>x.slot===sl);if(!L.some(x=>x.ex))m.push('exercice axe '+(sl+1));else if(L.some(x=>x.ex&&!x.niv))m.push('niveau atteint axe '+(sl+1))});return m}
 function vEnvoi(){
+  const g6=window.G26V&&G26V.actif()?G26V.envoi(S.seance):null; // GAREEPS 2026 : ni axes ni exercices, ce que l'élève a fait dans ce parcours
   const n=S.seance,F=fichiers(n),ev=S.envoi[n]||{},LET='ABC';
-  const ctrl=window.EPSCours?EPSCours.finCours({titre:'Avant le QR · séance '+n,lignes:S.eleves.map(E=>({nom:(E.nom||'').split(/\s+/)[0],manques:manquesGA(E,n)}))}):'';
+  const ctrl=g6?g6.avant:window.EPSCours?EPSCours.finCours({titre:'Avant le QR · séance '+n,lignes:S.eleves.map(E=>({nom:(E.nom||'').split(/\s+/)[0],manques:manquesGA(E,n)}))}):'';
   const resume=o=>{const nx=o.exercices.length,nn=o.exercices.filter(e=>e.niveau).length,L=[];
     if(o.axes.length)L.push(o.axes.length+' axe'+(o.axes.length>1?'s':''));
     if(nx)L.push(nx+' exercice'+(nx>1?'s':'')+(nn?' ('+nn+' niveau'+(nn>1?'x':'')+' coché'+(nn>1?'s':'')+')':''));
@@ -558,9 +559,9 @@ function vEnvoi(){
   const autres=F.filter(f=>f.o.type==='poule');
   const heure=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   return `<h2>Fin de séance ${n}</h2>${(ev.qr||ev.fichier)&&F.length&&!nonEnvoyees().includes(n)?AVT('bravo','Séance envoyée. Bravo, à la prochaine !'):ctrl}
-  <section class="carte"><h3>Ma séance du jour</h3><ul class="envoi">${lignes}</ul>
+  <section class="carte"><h3>Ma séance du jour</h3><ul class="envoi">${g6?g6.lignes:lignes}</ul>
     ${autres.length?`<p class="small muted">Résultats de poule envoyés aussi pour : ${autres.map(f=>esc(f.o.eleve)).join(', ')}.</p>`:''}
-    ${S.eleves.some(E=>!exportEleve(E,n))?`<p class="avert small">Chaque élève choisit son prénom en haut de l’écran avant de saisir ses exercices.</p>`:''}</section>
+    ${g6?g6.note:S.eleves.some(E=>!exportEleve(E,n))?`<p class="avert small">Chaque élève choisit son prénom en haut de l’écran avant de saisir ses exercices.</p>`:''}</section>
   <div class="gros">
     <button class="bt orange" type="button" data-act="qr" ${F.length?'':'disabled'}>▦ Montrer le QR au prof</button>
     ${ev.qr?`<p class="ok small">✓ QR montré à ${heure(ev.qr)}</p>`:''}
@@ -586,6 +587,9 @@ async function montrerTransfert(i){
     <div class="rangee" style="margin-top:12px;justify-content:space-between"><button class="bt" type="button" data-act="fermer">Fermer</button><button class="bt danger" type="button" data-act="tretirer" data-v="${i}">C’est fait : retirer ${esc(E.nom.split(/\s+/)[0])} d’ici</button></div>`);
   TTQR.anime($('#tqr'),TTQR.morceaux(txt),$('#tqn'));
 }
+/* 25/12/2026 : le QR du cours donne le classement ATP, les polygones et les priorités par numéro d'élève (donnees-g26.js), c'est bien plus court.
+   lc = la liste du professeur a changé (élève ajouté) : ce téléphone garde ce qu'il a et demande le QR d'inscription. */
+function lireG26(cfg,o){const q=G26.deQR(cfg.eleves,o);if(!q)return;if(!q.liste){cfg.lc=1;return}delete cfg.lc;if(q.atp)cfg.atp=q.atp;if(q.h)cfg.h=q.h}
 function recevoirClasse(o){
   if(o.t!=='C')throw new Error('Ce n’est pas le QR de la classe.');
   /* 11/12/2026 : QR du cours léger (leg, sans liste ni lien ni clé) → on garde ce que le téléphone connaît déjà */
@@ -593,13 +597,15 @@ function recevoirClasse(o){
   const cfg=Object.assign(lg?JSON.parse(JSON.stringify(av)):{},{classe:o.c,eleves:o.l||av.eleves||[],lien:o.u!=null?o.u:(av.lien||''),k:o.k||av.k||''});
   if(lg&&!cfg.eleves.length&&(!S||(S.eleves.length&&S.classe&&S.classe!==o.c)))throw new Error('Ce QR ouvre la séance du jour. Pour créer ton groupe sur ce téléphone, demande au professeur le « QR d’inscription » (avec la liste de la classe).');
   if(o.po)cfg.po=o.po; // Partenaire en Or : niveaux, règles, séances où l'onglet Défis apparaît
-  if(o.pa){cfg.pa=o.pa;if(o.pal)cfg.pal=o.pal;if(o.pp)cfg.pp=o.pp;if(o.h)cfg.h=o.h;if(o.gr)cfg.gr=o.gr;if(o.atp)cfg.atp=o.atp;if(o.ap)cfg.atpPal=o.ap} // parcours de la classe (GAREEPS 2026 : paliers, polygones et choix déjà reçus)
+  if(o.pa){cfg.pa=o.pa;if(o.pal)cfg.pal=o.pal;if(o.pp)cfg.pp=o.pp;if(o.h)cfg.h=o.h;if(o.gr)cfg.gr=o.gr;if(o.atp)cfg.atp=o.atp;if(o.ap)cfg.atpPal=o.ap;lireG26(cfg,o)} // parcours de la classe (GAREEPS 2026 : paliers, polygones et choix déjà reçus)
   if(window.EPSCode)EPSCode.memoriserCle(o.c,o.cc);
   if(window.EPSCode&&EPSCode.appliquerJour&&o.cj)EPSCode.appliquerJour(o.c,o.cj); // QR du jour : ouvre la séance sans taper le code
   ROOT.classes[o.c]=cfg;
   ecrireRoot(); // les autres groupes de la classe recevront la nouvelle liste à leur ouverture
-  if(!S||(S.eleves.length&&S.classe&&S.classe!==o.c)){setTimeout(()=>{if(S)verrouiller().then(rendre);demanderCode('Nouveau groupe · '+o.c,'Choisissez un code secret de 4 chiffres. Retenez-le : il sera demandé à chaque cours.',c=>nouveauGroupe(o.c,c),true)},300);return 'Classe '+o.c+' enregistrée.'}
+  if(!S||(S.eleves.length&&S.classe&&S.classe!==o.c)){setTimeout(()=>{if(S)verrouiller().then(rendre);demanderCode('Nouveau groupe · '+o.c,'Choisissez un code secret de 4 chiffres. Retenez-le : il sera demandé à chaque cours.',async c=>{await nouveauGroupe(o.c,c);
+      const s=o.cj&&o.cj.d===today()?+o.cj.s:0;if(s>=1&&s<=NB_SEANCES){S.seance=s;S.jours={[today()]:s};await enregistrer()}},true)},300);return 'Classe '+o.c+' enregistrée.'}   // 25/12/2026 : un téléphone inscrit en cours de cycle s'ouvre sur la séance du jour, pas sur la 1
   S.cfg=JSON.parse(JSON.stringify(cfg));S.classe=o.c;sauver();rendre();
+  if(cfg.lc){setTimeout(()=>fen('<h3>La liste de la classe a changé</h3><p>La séance est ouverte. Demande au professeur le <b>QR d’inscription</b> et scanne-le une fois : il met la liste et le classement à jour.</p><div class="rangee"><button type="button" class="bt orange" data-act="qrclasse">Scanner le QR d’inscription</button><button type="button" class="bt" data-act="fermer">Plus tard</button></div>'),400);return 'Séance ouverte. La liste de la classe a changé.'}
   return 'Classe '+o.c+' : '+cfg.eleves.length+' élèves'+(o.pa==='g26'?' · parcours GAREEPS 2026':'')+'.';
 }
 function accueillir(o){
@@ -771,7 +777,7 @@ document.addEventListener('click',async ev=>{
     case 'fermer':fermer();return;
     case 'tpartir':await montrerTransfert(+v);return;
     case 'tretirer':{const E=S.eleves[+v];S.eleves.splice(+v,1);S.cur=0;fermer();toast((E?E.nom:'L’élève')+' est retiré du groupe.');break}
-    case 'qrclasse':TTQR.scanner(async t=>recevoirClasse(await TTQR.decoder(t)),{titre:'QR de la classe',aide:'Scanne le QR affiché par le professeur.'});return;
+    case 'qrclasse':fermer();TTQR.scanner(async t=>recevoirClasse(await TTQR.decoder(t)),{titre:'QR de la classe',aide:'Scanne le QR affiché par le professeur.'});return;
     case 'tarrive':TTQR.scanner(async t=>accueillir(await TTQR.decoder(t)),{titre:'Élève qui arrive',aide:'Scanne le QR affiché sur le téléphone de son ancien groupe.'});return;
     case 'groupe':S.tab='groupe';break;
     case 'seancesListe':ouvrirSeances();return;

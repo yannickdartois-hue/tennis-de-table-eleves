@@ -5,6 +5,7 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 <li>En début de cours, le professeur affiche le <b>QR du jour</b>. Scanne-le (bandeau 🔒 → <span class="bouton">📷 Scanner le QR du jour</span>, ou « Scanner le QR de la classe ») : la séance du jour s’ouvre pendant 2 heures. Rien à taper.</li>
 <li>Sans ce QR, tu peux tout consulter, mais rien saisir : la saisie se fait en cours.</li>
 <li>QR refusé ? Lis le message : QR d’un autre jour (vérifie la date du téléphone), d’une autre classe ou abîmé. Demande le QR du jour à ton professeur.</li>
+<li>« La liste de la classe a changé » (un élève est arrivé) : ta séance est ouverte. Demande une fois le <b>QR d’inscription</b> au professeur.</li>
 </ul>`},
 
 {t:'Commencer (premier cours)',html:`<ol>
@@ -46,9 +47,9 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 {t:'La SRP (match à thème)',html:`<ul><li>Choisis ta SRP (celle de ton bilan est en tête), ton adversaire proche au classement et ton observateur.</li>
 <li>12 balles : l’observateur touche « point + bonus », « point » ou « point de l’adversaire ». Le <b>score parlant</b> et le <b>degré</b> (1 à 4) se calculent seuls.</li>
 <li>SRP 1 : bonus seulement sur tes services. SRP 3 : il faut crier « PAN ! ». SRP 4 : <b>temps mort à 6 balles</b> avec ton observateur, bonus à partir de la balle 7.</li>
-<li>À la fin : les questions à se poser, puis « Rejouer » ou « Travailler en STOM ».</li></ul>`},
+<li>À la fin : les questions à se poser, puis « Travailler en STOM », ou un nouveau match.</li></ul>`},
 {t:'La STOM (ateliers)',html:`<ul><li>3 ateliers par STOM, chacun avec son image, sa vidéo, sa consigne et 2 niveaux.</li>
-<li>Choisis le niveau visé, puis note jusqu’à 5 essais : le niveau se valide tout seul.</li>
+<li>Choisis le niveau visé, puis note jusqu’à 5 essais : le niveau se valide tout seul. Un essai compte pour le niveau choisi quand tu le notes : touche <b>Niveau 2</b> avant de le tenter.</li>
 <li>Après l’atelier, retourne jouer la SRP qui correspond.</li></ul>`},
 {t:'Le tournoi ATP',html:`<ul><li>En fin de séance, matchs en 11 points (à 10-10, point décisif). <b>Tu peux défier qui tu veux</b>, mais pas plus de 2 fois le même adversaire dans la séance (un 3e match ne rapporte rien).</li>
 <li>C’est l’<b>arbitre</b> qui saisit : les 2 joueurs, puis le score. Celui qui attend arbitre, puis choisit son adversaire en priorité.</li>

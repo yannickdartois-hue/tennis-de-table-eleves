@@ -60,8 +60,8 @@ async function lireDirect(){
     const vus={},L=[],ref={};(await r.json()).records.forEach(({fields:f})=>{if(!f.uid||vus[f.uid])return;vus[f.uid]=1;
       if(f.j2==='REFUS'){const n=inv[f.j1]||f.j1;if(+f.s1)ref[n]=+f.s1;return} // refus notés par le professeur
       L.push({id:f.uid,a:inv[f.j1]||f.j1,b:inv[f.j2]||f.j2,sa:+f.s1,sb:+f.s2,ts:+f.ts||0})});
-    // les matchs de ce téléphone pas encore partis comptent aussi
-    matchs().filter(m=>m.fini&&!vus[m.id]).forEach(m=>L.push({id:m.id,a:m.a,b:m.b,sa:m.sa,sb:m.sb,ts:m.ts}));
+    // les matchs de ce téléphone pas encore partis comptent aussi (déjà parti mais absent de Grist = supprimé par le professeur)
+    matchs().filter(m=>m.fini&&!m.gr&&!vus[m.id]).forEach(m=>L.push({id:m.id,a:m.a,b:m.b,sa:m.sa,sb:m.sb,ts:m.ts}));
     LIVE={t:Date.now(),m:L,ref};
     const f=document.activeElement;if(S.tab==='atp'&&!MQ6&&!document.querySelector('#modal .voile')&&!(f&&/SELECT|INPUT|TEXTAREA/.test(f.tagName)))rendre();
   }catch(e){}
@@ -71,8 +71,8 @@ function vDirect(){
   const g=gristDoc(),R=rangs(),RG=rangsG(),L=liste();
   const ens=LIVE&&g&&navigator.onLine&&Date.now()-LIVE.t<60000;
   const tot={},J={};L.forEach(n=>{tot[n]=pts(n);J[n]={v:0,d:0,g:0,r:0}});
-  const paire={}; // 2 matchs au plus contre le même adversaire : au-delà, 0 point (comme sur la borne)
-  if(ens)LIVE.m.slice().sort((x,y)=>(x.ts||0)-(y.ts||0)).forEach(m=>{const w=m.sa>m.sb?m.a:m.b,l=w===m.a?m.b:m.a;if(!(w in tot)||!(l in tot))return;const kp=[w,l].sort().join('|');paire[kp]=(paire[kp]||0)+1;if(paire[kp]>A.maxMemeAdv)return;const gn=G26.atpGain(RG[w]||L.length,RG[l]||L.length);tot[w]+=gn;tot[l]+=A.perdu;J[w].v++;J[w].g+=gn;J[l].d++;J[l].g+=A.perdu});
+  const paire={},DBL=ens?G26.atpDoublons(LIVE.m):{}; // 2 matchs au plus contre le même adversaire : au-delà, 0 point ; match saisi sur 2 téléphones : compté une fois (comme sur la borne)
+  if(ens)LIVE.m.slice().sort((x,y)=>(x.ts||0)-(y.ts||0)).forEach(m=>{const w=m.sa>m.sb?m.a:m.b,l=w===m.a?m.b:m.a;if(!(w in tot)||!(l in tot)||(DBL[m.id]&&DBL[m.id].sur))return;const kp=[w,l].sort().join('|');paire[kp]=(paire[kp]||0)+1;if(paire[kp]>A.maxMemeAdv)return;const gn=G26.atpGain(RG[w]||L.length,RG[l]||L.length);tot[w]+=gn;tot[l]+=A.perdu;J[w].v++;J[w].g+=gn;J[l].d++;J[l].g+=A.perdu});
   if(ens)Object.entries(LIVE.ref||{}).forEach(([n,nb])=>{if(n in tot){tot[n]+=A.refus*nb;J[n].g+=A.refus*nb;J[n].r=nb}});
   const RT=G26.rangs(L,tot),ord=L.slice().sort((x,y)=>RT[x]-RT[y]),mine=new Set(S.eleves.map(e=>e.nom));
   return `<section class="carte"><h3>${ens?'🔴 Classement en direct':'Classement de départ'}</h3>
@@ -136,7 +136,7 @@ function vATP(){
   const att=Object.values(S.atp||{}).flat().filter(m=>m.fini&&!m.gr).length;
   verifierDeblocage();
   let h=`<h2>Tournoi ATP · séance ${S.seance}</h2>${vAvatars()}
-  ${D?(D.s===S.seance?`<p class="small muted">Classement de départ : séance ${D.s}.</p>`:`<p class="avert small">⚠ Ce téléphone a le classement de départ de la séance ${D.s}, pas celui d’aujourd’hui (séance ${S.seance}) : refais scanner le QR de la classe. Les points affichés ici peuvent être faux ; la borne fait foi.</p>`):'<p class="avert small">Classement pas encore reçu du professeur : tout le monde part à égalité. Les matchs comptent quand même.</p>'}`;
+  ${S.cfg&&S.cfg.lc?'<p class="avert small">⚠ La liste de la classe a changé : demande au professeur le <b>QR d’inscription</b> et scanne-le une fois. En attendant, les points affichés ici peuvent être faux ; la borne fait foi.</p>':D?(D.s===S.seance?`<p class="small muted">${Object.keys(D.p||{}).length?'Classement de départ : séance '+D.s+'.':'Pas encore de points : tout le monde part à égalité.'}</p>`:`<p class="avert small">⚠ Ce téléphone a le classement de départ de la séance ${D.s}, pas celui d’aujourd’hui (séance ${S.seance}) : refais scanner le QR de la classe. Les points affichés ici peuvent être faux ; la borne fait foi.</p>`):'<p class="avert small">Classement pas encore reçu du professeur : tout le monde part à égalité. Les matchs comptent quand même.</p>'}`;
   if(gristDoc()&&(!LIVE||Date.now()-LIVE.t>15000))setTimeout(lireDirect,50);
   h+=vDirect();
   if(encours)h+=`<section class="carte"><h3>Match en cours</h3><p>${esc(encours.a)} – ${esc(encours.b)} : ${encours.sa}-${encours.sb}</p><button type="button" class="bt orange" data-act="atpmq">Reprendre le match</button></section>`;
