@@ -13,11 +13,13 @@ const liste=()=>(S&&S.cfg&&S.cfg.eleves)||[];
 let LIVE=null; // {t, m:[{a,b,sa,sb,ts}], ref:{nom:nombre de refus du jour}} lu dans Grist
 const depart=()=>(S&&S.cfg&&S.cfg.atp)||null;        // {s:séance, p:{nom:points cumulés}} envoyé par le prof
 const rangs=()=>G26.rangs(liste(),(depart()||{}).p);
+const sansRang=()=>G26.sansPoint((depart()||{}).p); // 1re séance : pas encore de rang à afficher
 // Rangs pour le calcul des points : sans les absents du jour (liste envoyée par le prof), rang égal à points égaux
 const absJour=()=>{const d=depart();return d&&d.s===S.seance&&Array.isArray(d.ab)?d.ab:[]};
 const joueJour=()=>matchs().flatMap(m=>[m.a,m.b]).concat(LIVE?LIVE.m.flatMap(m=>[m.a,m.b]):[]);
 const rangsG=()=>G26.rangsG(liste(),(depart()||{}).p,absJour(),joueJour());
 const pts=n=>+(((depart()||{}).p||{})[n]||0);
+const vg=v=>(+v||0).toLocaleString('fr'); // 5,5 et non 5.5
 const matchs=()=>{S.atp=S.atp||{};return S.atp[S.seance]||(S.atp[S.seance]=[])};
 const prenom=n=>String(n||'').split(/\s+/).find(x=>!(x.length>1&&x===x.toUpperCase()))||String(n||'').split(/\s+/)[0];
 const gristDoc=()=>{const u=S&&S.cfg&&S.cfg.gr;if(!u)return null;const m=/^(https:\/\/[^/]+)\/(?:o\/[^/]+\/)?(?:doc\/)?([A-Za-z0-9]{8,})/.exec(u);return m?{base:m[1],id:m[2]}:null};
@@ -74,11 +76,11 @@ function vDirect(){
   const paire={},DBL=ens?G26.atpDoublons(LIVE.m):{}; // 2 matchs au plus contre le même adversaire : au-delà, 0 point ; match saisi sur 2 téléphones : compté une fois (comme sur la borne)
   if(ens)LIVE.m.slice().sort((x,y)=>(x.ts||0)-(y.ts||0)).forEach(m=>{const w=m.sa>m.sb?m.a:m.b,l=w===m.a?m.b:m.a;if(!(w in tot)||!(l in tot)||(DBL[m.id]&&DBL[m.id].sur))return;const kp=[w,l].sort().join('|');paire[kp]=(paire[kp]||0)+1;if(paire[kp]>A.maxMemeAdv)return;const gn=G26.atpGain(RG[w]||L.length,RG[l]||L.length);tot[w]+=gn;tot[l]+=A.perdu;J[w].v++;J[w].g+=gn;J[l].d++;J[l].g+=A.perdu});
   if(ens)Object.entries(LIVE.ref||{}).forEach(([n,nb])=>{if(n in tot){tot[n]+=A.refus*nb;J[n].g+=A.refus*nb;J[n].r=nb}});
-  const RT=G26.rangs(L,tot),ord=L.slice().sort((x,y)=>RT[x]-RT[y]),mine=new Set(S.eleves.map(e=>e.nom));
+  const RT=G26.rangs(L,tot),D0=sansRang(),ord=L.slice().sort((x,y)=>RT[x]-RT[y]),mine=new Set(S.eleves.map(e=>e.nom));
   return `<section class="carte"><h3>${ens?'🔴 Classement en direct':'Classement de départ'}</h3>
   <p class="small muted" style="margin-top:0">${ens?'Mis à jour toutes les 15 s depuis les matchs de toute la classe.':g?'Pas de réseau pour l’instant : classement du début de séance. Le direct est sur la borne.':'Classement du début de séance. Le classement en direct est sur la borne.'} Les points de chaque match se calculent avec le classement de départ${absJour().length?', sans compter les absents du jour':''}.${ens?' Les refus notés par le professeur comptent (−2).':' <b>Points provisoires</b> : les refus notés par le professeur n’apparaissent qu’avec internet ou au cours suivant. La borne fait foi.'}</p>
   <details${ens?' open':''}><summary class="small">Voir les ${ord.length} élèves</summary><table class="g6tab"><tr><th>Rang</th><th>Joueur</th><th>Pts</th>${ens?'<th>Aujourd’hui</th><th></th>':''}</tr>
-  ${ord.map(n=>{const d=R[n]-RT[n];return `<tr${mine.has(n)?' style="background:var(--ligne-pale);font-weight:700"':''}><td>${RT[n]}</td><td>${esc(n)}</td><td>${(Math.round(tot[n]*10)/10).toLocaleString('fr')}</td>${ens?`<td>${J[n].v||J[n].d||J[n].r?J[n].v+'-'+J[n].d+' ('+(J[n].g>=0?'+':'')+J[n].g.toLocaleString('fr')+')'+(J[n].r?' · '+J[n].r+' refus':''):'—'}</td><td>${d>0?'<b style="color:var(--vert)">▲'+d+'</b>':d<0?'<b style="color:var(--alerte)">▼'+(-d)+'</b>':''}</td>`:''}</tr>`}).join('')}</table></details></section>`;
+  ${ord.map(n=>{const d=D0?0:R[n]-RT[n];return `<tr${mine.has(n)?' style="background:var(--ligne-pale);font-weight:700"':''}><td>${D0&&!tot[n]?'–':RT[n]}</td><td>${esc(n)}</td><td>${(Math.round(tot[n]*10)/10).toLocaleString('fr')}</td>${ens?`<td>${J[n].v||J[n].d||J[n].r?J[n].v+'-'+J[n].d+' ('+(J[n].g>=0?'+':'')+J[n].g.toLocaleString('fr')+')'+(J[n].r?' · '+J[n].r+' refus':''):'—'}</td><td>${d>0?'<b style="color:var(--vert)">▲'+d+'</b>':d<0?'<b style="color:var(--alerte)">▼'+(-d)+'</b>':''}</td>`:''}</tr>`}).join('')}</table></details></section>`;
 }
 
 /* ---------- Écran ATP ---------- */
@@ -89,13 +91,13 @@ const palierDe=n=>G26AV.palier(pts(n),PAL());
 function vAvatars(){
   if(!window.G26AV)return '';
   return `<section class="carte"><h3>Nos avatars</h3><div class="av-grp">${S.eleves.map((E,i)=>{const p=palierDe(E.nom),a=G26AV.de((S.av||{})[E.nom],E.nom);
-    return `<button type="button" class="av-moi" data-act="atpav" data-v="${i}">${G26AV.svg(a,72)}<b>${esc(prenom(E.nom))}</b><small>${G26AV.ICO[p]} ${G26AV.NOMS[p]} · ${pts(E.nom)} pts</small><span class="bt mini">Changer</span></button>`}).join('')}</div>
+    return `<button type="button" class="av-moi" data-act="atpav" data-v="${i}">${G26AV.svg(a,72)}<b>${esc(prenom(E.nom))}</b><small>${G26AV.ICO[p]} ${G26AV.NOMS[p]} · ${vg(pts(E.nom))} pts</small><span class="bt mini">Changer</span></button>`}).join('')}</div>
   <div class="rangee" style="margin-top:8px">${S.eleves.map((E,i)=>`<button type="button" class="bt mini" data-act="atpavqr" data-v="${i}">📷 Avatar de ${esc(prenom(E.nom))} → borne</button>`).join('')}</div>
   <p class="small muted" style="margin:6px 0 0">Ton avatar apparaît sur la borne quand tu joues. Plus tu marques de points au tournoi, plus tu débloques de personnages.</p></section>`;
 }
 function fenAvatars(i){
   const E=S.eleves[i],p=palierDe(E.nom),S3=PAL(),cur=G26AV.de((S.av||{})[E.nom],E.nom).id;
-  fen(`<h3>Avatar de ${esc(prenom(E.nom))}</h3><p class="small muted">${G26AV.ICO[p]} Palier ${G26AV.NOMS[p]} · ${pts(E.nom)} points</p>
+  fen(`<h3>Avatar de ${esc(prenom(E.nom))}</h3><p class="small muted">${G26AV.ICO[p]} Palier ${G26AV.NOMS[p]} · ${vg(pts(E.nom))} points</p>
   ${[0,1,2,3].map(t=>`<p class="av-t">${G26AV.ICO[t]} ${G26AV.NOMS[t]}${t?' · dès '+S3[t-1]+' points':''}</p><div class="av-choix">${G26AV.AV.filter(a=>a.t===t).map(a=>{const ok=t<=p;
     return `<button type="button" class="${a.id===cur?'on':''}${ok?'':' lock'}" ${ok?`data-act="atpavok" data-i="${i}" data-v="${a.id}"`:'disabled'} title="${esc(a.n)}">${G26AV.svg(a,56,!ok)}<small>${ok?esc(a.n):'🔒'}</small></button>`}).join('')}</div>`).join('')}
   <div class="rangee" style="margin-top:12px"><button class="bt" type="button" data-act="fermer">Fermer</button></div>`,'large');
@@ -120,8 +122,10 @@ const cssAv=document.createElement('style');cssAv.textContent=`
 .av-unlock{text-align:center;background:#07031a;color:#fff;border-radius:14px;padding:14px;margin:-6px}.av-unlock .t{font:900 24px "Courier New",monospace;color:#ffe600;text-shadow:0 0 12px #ffe600;margin:4px 0;animation:avp .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes avp{from{transform:scale(.3)}to{transform:scale(1)}}`;document.head.appendChild(cssAv);
 
-function gainTexte(a,b){const R=rangs(),G=rangsG(),n=liste().length;if(!a||!b)return '';
-  return `Si <b>${esc(prenom(a))}</b> (${R[a]}ᵉ) gagne : +${G26.atpGain(G[a]||n,G[b]||n)} · si <b>${esc(prenom(b))}</b> (${R[b]}ᵉ) gagne : +${G26.atpGain(G[b]||n,G[a]||n)} · le perdant : +${A.perdu}${absJour().length?' <small class="muted">(absents du jour non comptés dans l’écart)</small>':''}`}
+// Les rangs écrits ici sont ceux du calcul (sans les absents du jour, sauf s'ils jouent ce match) : l'écart qu'on lit est celui qui donne les points
+function gainTexte(a,b){if(!a||!b)return '';
+  const G=G26.rangsG(liste(),(depart()||{}).p,absJour(),joueJour().concat([a,b])),D0=sansRang(),n=liste().length,ra=G[a]||n,rb=G[b]||n,rg=r=>D0?'':` (${r===1?'1ᵉʳ':r+'ᵉ'})`;
+  return `Si <b>${esc(prenom(a))}</b>${rg(ra)} gagne : +${vg(G26.atpGain(ra,rb))} · si <b>${esc(prenom(b))}</b>${rg(rb)} gagne : +${vg(G26.atpGain(rb,ra))} · le perdant : +${vg(A.perdu)}${absJour().length&&!D0?' <small class="muted">(rangs du début de séance, sans les absents du jour)</small>':''}`}
 function alertes(a,b){const w=[];if(!a||!b)return w;
   const n=matchs().filter(m=>m.fini&&((m.a===a&&m.b===b)||(m.a===b&&m.b===a))).length;
   if(n>=A.maxMemeAdv)w.push(`${esc(prenom(a))} et ${esc(prenom(b))} se sont déjà affrontés ${n} fois aujourd’hui : ${A.maxMemeAdv} au maximum par séance. Un 3e match ne rapporte aucun point.`);
@@ -129,9 +133,9 @@ function alertes(a,b){const w=[];if(!a||!b)return w;
   dp.forEach(n=>w.push(`${esc(prenom(n))} est dispensé(e) aujourd’hui : il arbitre, il ne joue pas.`));
   return w}
 function vATP(){
-  const L=liste(),R=rangs(),RG=rangsG(),nL=L.length,D=depart(),M=matchs(),g=gristDoc();
+  const L=liste(),R=rangs(),RG=rangsG(),D0=sansRang(),nL=L.length,D=depart(),M=matchs(),g=gristDoc();
   const ord=L.slice().sort((x,y)=>R[x]-R[y]);
-  const opt=(sel,ex)=>`<option value="">— Choisir —</option>`+ord.map(n=>`<option value="${esc(n)}"${n===sel?' selected':''}${ex.includes(n)?' disabled':''}>${R[n]}. ${esc(n)} (${pts(n)} pts)</option>`).join('');
+  const opt=(sel,ex)=>`<option value="">— Choisir —</option>`+ord.map(n=>`<option value="${esc(n)}"${n===sel?' selected':''}${ex.includes(n)?' disabled':''}>${RG[n]?(D0?'':RG[n]+'. '):'(absent) '}${esc(n)}${D0?'':` (${vg(pts(n))} pts)`}</option>`).join('');
   const encours=M.find(m=>!m.fini);
   const att=Object.values(S.atp||{}).flat().filter(m=>m.fini&&!m.gr).length;
   verifierDeblocage();
@@ -149,12 +153,12 @@ function vATP(){
   <p style="margin:10px 0 4px"><b>Qui sert en premier ?</b></p><div class="rangee"><button type="button" class="bt orange" data-act="atpgo" data-v="a">Joueur 1</button><button type="button" class="bt orange" data-act="atpgo" data-v="b">Joueur 2</button></div></section>`;
   const faits=M.filter(m=>m.fini);
   h+=`<section class="carte"><h3>Matchs saisis sur ce téléphone (${faits.length})</h3>${faits.length?`<table class="g6tab"><tr><th>Match</th><th>Score</th><th></th></tr>${faits.slice().reverse().map(m=>{const w=m.sa>m.sb?m.a:m.b,l=w===m.a?m.b:m.a;
-    return `<tr><td><b>${esc(prenom(w))}</b> bat ${esc(prenom(l))}<br><small class="muted">+${G26.atpGain(RG[w]||nL,RG[l]||nL)} / +${A.perdu}${m.arb?' · arbitre '+esc(prenom(m.arb)):''}</small></td><td>${Math.max(m.sa,m.sb)}-${Math.min(m.sa,m.sb)}</td><td style="white-space:nowrap">${g?(m.gr?'☁️':'⏳'):''} <button type="button" class="bt mini" data-act="atpqr" data-v="${esc(m.id)}" title="QR à scanner à la borne">QR</button></td></tr>`}).join('')}</table>`:'<p class="small muted">Aucun pour l’instant.</p>'}
+    return `<tr><td><b>${esc(prenom(w))}</b> bat ${esc(prenom(l))}<br><small class="muted">+${vg(G26.atpGain(RG[w]||nL,RG[l]||nL))} / +${vg(A.perdu)}${m.arb?' · arbitre '+esc(prenom(m.arb)):''}</small></td><td>${Math.max(m.sa,m.sb)}-${Math.min(m.sa,m.sb)}</td><td style="white-space:nowrap">${g?(m.gr?'☁️':'⏳'):''} <button type="button" class="bt mini" data-act="atpqr" data-v="${esc(m.id)}" title="QR à scanner à la borne">QR</button></td></tr>`}).join('')}</table>`:'<p class="small muted">Aucun pour l’instant.</p>'}
   ${g?`<p class="small muted" style="margin:8px 0 0">☁️ envoyé en direct au professeur · ⏳ en attente de réseau${att?` <button type="button" class="bt mini" data-act="atpenvoi">Réessayer (${att})</button>`:''}</p>`:'<p class="small muted" style="margin:8px 0 0">Les matchs partent avec la séance (onglet Envoyer).</p>'}</section>
   <section class="carte"><h3>Barème (règlement du tournoi)</h3><table class="g6tab"><tr><th>Victoire contre un joueur classé…</th><th>Points</th></tr>
-  ${[5,4,3,2,1].map(k=>`<tr><td>${k===5?'5 rangs au-dessus et plus':k+' rang'+(k>1?'s':'')+' au-dessus'}</td><td>${A.dessus[k-1]}</td></tr>`).join('')}
-  ${[1,2,3,4,5].map(k=>`<tr><td>${k===5?'5 rangs en dessous et moins':k+' rang'+(k>1?'s':'')+' en dessous'}</td><td>${A.dessous[k-1]}</td></tr>`).join('')}
-  <tr><td>Match perdu</td><td>${A.perdu}</td></tr><tr><td>Match refusé</td><td>${A.refus}</td></tr></table>
+  ${[5,4,3,2,1].map(k=>`<tr><td>${k===5?'5 rangs au-dessus et plus':k+' rang'+(k>1?'s':'')+' au-dessus'}</td><td>${vg(A.dessus[k-1])}</td></tr>`).join('')}
+  ${[1,2,3,4,5].map(k=>`<tr><td>${k===5?'5 rangs en dessous et moins':k+' rang'+(k>1?'s':'')+' en dessous'}</td><td>${vg(A.dessous[k-1])}</td></tr>`).join('')}
+  <tr><td>Match perdu</td><td>${vg(A.perdu)}</td></tr><tr><td>Match refusé</td><td>${vg(A.refus)}</td></tr></table>
   <p class="small muted" style="margin:8px 0 0">2 matchs au maximum contre le même adversaire par séance. Le classement de départ de la séance suivante = les points cumulés.</p></section>`;
   return h;
 }
@@ -224,7 +228,7 @@ function brut(n){return ((S.atp||{})[n]||[]).filter(m=>m.fini).map(m=>({id:m.id,
 window.ATP26={
   vue:vATP,envoyer,
   /* 11/12/2026 : classement de départ pour la liste des adversaires de la SRP ({} sans classement) */
-  classement(){const D=depart();if(!D||!D.p)return null;return {r:rangs(),p:n=>pts(n)}},
+  classement(){const D=depart();if(!D||!D.p||sansRang())return null;return {r:rangs(),p:n=>pts(n)}},
   fichiers(n){const L=brut(n);if(!L.length)return [];
     return [{nom:TTL.nomFichier(S.classe,'ATP_'+(S.eleves.map(e=>prenom(e.nom)).join('-')||'tel'),n,'atp'),o:{app:'tennis-de-table-eleves',version:VERSION,type:'atp',activite:'Tennis de table',classe:S.classe,seance:n,date:today(),exportedAt:new Date().toISOString(),saisiPar:S.eleves.map(e=>e.nom).join(', '),matchs:L}}]},
   async qrs(n){const L=brut(n);if(!L.length)return [];
