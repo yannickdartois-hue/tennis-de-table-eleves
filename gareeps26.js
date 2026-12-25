@@ -70,15 +70,15 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 /* ---------- Outils ---------- */
 const tables=()=>{S.g26t=S.g26t||{};return S.g26t};
 const T=()=>tables()[S.seance];
-const srvDe=(premier,i)=>Math.floor(i/2)%2===0?premier:(premier==='a'?'b':'a'); // 2 services chacun
+const srvDe=G26.serveur; // 2 services chacun
 function scoreM(m){let a=0,b=0;(m.b||[]).forEach(x=>{if(x[0]==='a')a++;else b++});return {a,b}}
 function finiM(m){const s=scoreM(m);return (m.b||[]).length>=NB&&(s.a!==s.b||!!m.dec)}
 function gagnantM(m){const s=scoreM(m);return s.a>s.b?'a':s.b>s.a?'b':m.dec||null}
-// Bonus d'un joueur (index dans la table) sur toute la SCE
-function totaux(t,p){const v={R:0,A:0,K:0,T:0};let vic=0,j=0,pts=0;
+// Bonus d'un joueur (index dans la table) sur toute la SCE ; ps = points gagnés sur son service
+function totaux(t,p){const v={R:0,A:0,K:0,T:0};let vic=0,j=0,pts=0,ps=0;
   t.m.forEach((m,mi)=>{const [ia,ib]=ROT[mi],c=ia===p?'a':ib===p?'b':null;if(!c)return;j++;
-    (m.b||[]).forEach(x=>{if(x[0]===c){pts++;if(x[1]&&x[1]!=='-')v[x[1]]++}});if(finiM(m)&&gagnantM(m)===c)vic++});
-  const n=KS.map(k=>v[k]);return {v:n,vic,j,pts,pc:G26.pct(n,pts)};
+    (m.b||[]).forEach((x,i)=>{if(x[0]===c){pts++;if(srvDe(m.srv,i)===c)ps++;if(x[1]&&x[1]!=='-')v[x[1]]++}});if(finiM(m)&&gagnantM(m)===c)vic++});
+  const n=KS.map(k=>v[k]);return {v:n,vic,j,pts,ps,pc:G26.pct(n,pts,ps)};
 }
 function bonusMatch(m,c){const v={R:0,A:0,K:0,T:0};(m.b||[]).forEach(x=>{if(x[0]===c&&x[1]&&x[1]!=='-')v[x[1]]++});return v}
 function chips(attr,L,sel,extra){return `<div class="g6chips">${L.map(x=>`<button type="button" data-act="${attr}" data-v="${esc(x)}" ${extra||''} class="${(sel||[]).includes(x)?'on':''}">${esc(x)}</button>`).join('')}</div>`}
@@ -98,12 +98,12 @@ function polygone(series,pal){
   G26.br.forEach((b,i)=>{const [x,y,a]=lab[i];g+=`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Archivo,Arial" font-weight="800" font-size="15" fill="${b.col}">${b.ic} ${b.n}</text>`});
   return `<svg class="g6poly" viewBox="-75 0 490 300" role="img" aria-label="Polygone des bonus">${g}</svg>
   <div class="g6leg">${series.map(s=>`<span style="--c:${s.c}">${esc(s.l)}</span>`).join('')}</div>
-  <p class="small muted" style="text-align:center;margin:4px 0 0">Chaque branche = la part de tes points gagnés avec ce bonus. Anneaux : moins de ${pal[0]} % · ${pal[0]}-${pal[1]-1} % · ${pal[1]}-${pal[2]-1} % · ${pal[2]} % et +</p>`;
+  <p class="small muted" style="text-align:center;margin:4px 0 0">Chaque branche = la part de tes points gagnés avec ce bonus (⚡ Rapide : de tes points gagnés à ton service). Anneaux : ${['moins de '+pal[0]+' %',pal[0]+'-'+(pal[1]-1)+' %',pal[1]+'-'+(pal[2]-1)+' %',pal[2]+' % et +'].map(x=>`<span style="white-space:nowrap">${x}</span>`).join(' · ')}</p>`;
 }
 // Polygones d'un élève : SCE précédentes (reçues du prof ou saisies ici) + celle du jour
 function seriesEleve(nom,jusqua){
   const parSce={},h=HIST()[nom];
-  if(h&&h.s)Object.entries(h.s).forEach(([n,v])=>{const pts=h.p&&h.p[n]!=null?h.p[n]:v.reduce((a,x)=>a+x,0);parSce[n]=G26.pct(v,pts)});
+  if(h&&h.s)Object.entries(h.s).forEach(([n,v])=>{const pts=h.p&&h.p[n]!=null?h.p[n]:v.reduce((a,x)=>a+x,0);parSce[n]=G26.pct(v,pts,h.sv&&h.sv[n]);parSce[n].vx=!(h.sv&&h.sv[n]!=null)}); // vx : Rapide encore calculé à l'ancienne (outil prof pas à jour)
   Object.entries(tables()).forEach(([sn,t])=>{const p=t.J.indexOf(nom);if(p>=0&&(+sn<=(jusqua||99)))parSce[t.sce]=totaux(t,p).pc});
   return Object.keys(parSce).map(Number).sort((a,b)=>a-b).slice(-3).map((n,i,L)=>({l:'SCE '+n,v:parSce[n],c:i===L.length-1?'#EA580C':['#64748b','#0891B2'][i]}));
 }
@@ -182,14 +182,14 @@ function vObserve(t,mi){
 function vResultats(t){
   const pal=PAL();
   let h=`<section class="carte"><h3>Résultats de la table</h3><table class="g6tab"><tr><th>Joueur</th>${G26.br.map(b=>`<th title="${esc(b.n)}">${b.ic}</th>`).join('')}<th>Points gagnés</th><th>Victoires</th></tr>
-  ${t.J.map((n,p)=>{const x=totaux(t,p);return `<tr><td><b>${esc(prenom(n))}</b></td>${x.v.map((v,i)=>`<td>${v}<br><small class="muted">${x.pc[i]} %</small></td>`).join('')}<td>${x.pts}</td><td>${x.vic} / ${x.j}</td></tr>`}).join('')}</table>
-  <p class="small muted" style="margin:6px 0 0">Nombre de bonus, et en dessous leur part parmi les points gagnés.</p>
+  ${t.J.map((n,p)=>{const x=totaux(t,p);return `<tr><td><b>${esc(prenom(n))}</b></td>${x.v.map((v,i)=>`<td>${v}<br><small class="muted">${x.pc[i]} %</small></td>`).join('')}<td>${x.pts}<br><small class="muted">🏓 ${x.ps}</small></td><td>${x.vic} / ${x.j}</td></tr>`}).join('')}</table>
+  <p class="small muted" style="margin:6px 0 0">Nombre de bonus, et en dessous leur part parmi les points gagnés. ⚡ se compte parmi les points gagnés à son service (🏓) : il n’est possible que là.</p>
   <p class="small muted" style="margin:8px 0 0">Chacun à son tour : son polygone, puis ses 3 priorités.</p></section>`;
   t.J.forEach((nom,p)=>{
     const tot=totaux(t,p),ser=seriesEleve(nom,S.seance),ch=(t.bil&&t.bil[p])||[];
     const min=Math.min(...tot.pc),court=G26.br.filter((b,i)=>tot.pc[i]===min);
     h+=`<section class="carte"><h3>${esc(nom)}</h3>${polygone(ser.length?ser:[{l:'SCE '+t.sce,v:tot.pc,c:'#EA580C'}],pal)}
-    ${ser.length>1?`<p class="small" style="text-align:center">${G26.br.map((b,i)=>{const d=tot.pc[i]-ser[ser.length-2].v[i];return b.ic+' '+(d===0?'=':(d>0?'+':'')+d+' %')}).join(' · ')} <span class="muted">depuis la SCE ${ser[ser.length-2].l.slice(4)}</span></p>`:''}
+    ${ser.length>1?`<p class="small" style="text-align:center">${G26.br.map((b,i)=>{const av=ser[ser.length-2].v,d=tot.pc[i]-av[i];return b.ic+' '+(i===0&&av.vx?'–':d===0?'=':(d>0?'+':'')+d+' %')}).join(' · ')} <span class="muted">depuis la SCE ${ser[ser.length-2].l.slice(4)}</span></p>`:''}
     <div class="g6aide">💡 Ta branche la plus courte : <b>${court.map(b=>b.ic+' '+b.n).join(', ')}</b>. Tu choisis librement tes priorités.</div>
     <p class="g6k">Mes priorités (touche dans l’ordre : 1, 2, 3)</p>
     ${G26.br.map(b=>{const r=ch.indexOf(b.k);return `<button type="button" class="g6pri" data-act="g6ch" data-p="${p}" data-v="${b.k}"><span class="num" style="${r>=0?'background:'+b.col:''}">${r>=0?r+1:'–'}</span><span><b>${b.ic} ${esc(b.int)}</b><small>Savoir faire : ${esc(b.sf)}</small><small>Intérêt : ${esc(b.ip.join(' '))}</small></span></button>`}).join('')}
@@ -392,7 +392,7 @@ function tableBrute(t,n){
     sce:t.sce,table:t.tab,joueurs:t.J.slice(),
     matchs:t.m.map((m,mi)=>({ordre:ROT[mi],srv:m.srv||null,b:(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),dec:m.dec||null,av:m.av||null})),
     obs:t.obs||{},bilans:t.bil||{},marqueur:t.dsp||'',
-    totaux:t.J.map((j,p)=>{const x=totaux(t,p);return {joueur:j,R:x.v[0],A:x.v[1],K:x.v[2],T:x.v[3],pointsGagnes:x.pts,victoires:x.vic,choix:(t.bil&&t.bil[p])||[]}}),
+    totaux:t.J.map((j,p)=>{const x=totaux(t,p);return {joueur:j,R:x.v[0],A:x.v[1],K:x.v[2],T:x.v[3],pointsGagnes:x.pts,pointsGagnesService:x.ps,victoires:x.vic,choix:(t.bil&&t.bil[p])||[]}}),
     saisiPar:S.eleves.map(e=>e.nom).join(', ')};
 }
 function fichiers(n){const t=tables()[n],atp=window.ATP26?ATP26.fichiers(n):[];if(!t||!t.m.some(m=>(m.b||[]).length))return atp;
@@ -409,7 +409,7 @@ async function qrs(n){const t=tables()[n],atp=window.ATP26?await ATP26.qrs(n):[]
    avant : ce qui est commencé et pas fini (rien si tout est fini) ; lignes : une par élève, plus la table de SCE et le tournoi ; note. */
 function envoi(n){
   const t=tables()[n],A=(S.atp||{})[n]||[],s=k=>k>1?'s':'',reste=[],LET='ABC';
-  const joue=t&&t.m.some(m=>(m.b||[]).length),faits=t?t.m.filter(finiM).length:0,sansPrio=t&&faits===4?t.J.filter((j,p)=>!((t.bil||{})[p]||[]).length):[];
+  const joue=t&&t.m.some(m=>(m.b||[]).length),faits=t?t.m.filter(finiM).length:0,sansPrio=t&&faits===4?t.J.filter((j,p)=>((t.bil||{})[p]||[]).length<3):[];
   let rien=false;
   const L=S.eleves.map((E,i)=>{const r=(S.d[E.id]||{})[n]||{},g=r.g26||{},f=[];
     if(r.disp)f.push('dispensé(e)');
@@ -424,7 +424,7 @@ function envoi(n){
     return `<li><span class="lettre">${LET[i]}</span><span><b>${esc(E.nom)}</b><small>${f.map(esc).join(' · ')||'rien de saisi sur ce téléphone'}</small></span>${f.length?'<em>✓</em>':''}</li>`});
   if(joue){L.push(`<li><span class="lettre">🧪</span><span><b>Table ${esc(t.tab)} · SCE ${t.sce}</b><small>${t.J.map(j=>esc(prenom(j))).join(', ')} : ${faits} match${faits>1?'s':''} sur 4</small></span>${faits===4?'<em>✓</em>':''}</li>`);
     if(faits<4)reste.push(`<b>Table ${esc(t.tab)}</b> : encore ${4-faits} match${4-faits>1?'s':''} de SCE`);
-    else if(sansPrio.length)reste.push(`<b>Table ${esc(t.tab)}</b> : priorités à choisir pour ${sansPrio.map(j=>esc(prenom(j))).join(', ')} (onglet SCE)`)}
+    else if(sansPrio.length)reste.push(`<b>Table ${esc(t.tab)}</b> : 3 priorités à choisir pour ${sansPrio.map(j=>esc(prenom(j))).join(', ')} (onglet SCE)`)}
   const af=A.filter(m=>m.fini).length,ac=A.find(m=>!m.fini);
   if(af)L.push(`<li><span class="lettre">🥇</span><span><b>Tournoi ATP</b><small>${af} match${af>1?'s':''} saisi${s(af)} sur ce téléphone</small></span><em>✓</em></li>`);
   if(ac)reste.push(`<b>ATP</b> : ${esc(prenom(ac.a))} – ${esc(prenom(ac.b))}, ${ac.sa}-${ac.sb} (part seulement quand le match est validé)`);

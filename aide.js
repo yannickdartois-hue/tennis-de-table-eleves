@@ -34,7 +34,7 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 <li><b>Lecture facilitée</b> (case en haut de ce mode d’emploi) : la même police partout, lettres et lignes plus espacées. Utile en cas de dyslexie ; vaut pour toutes les applis EPS de la tablette.</li></ul>`}]},
 {id:'g26',titre:'GAREEPS 2026',chapitres:[
 {t:'Le principe : SCE → SRP → STOM',html:`<p>Si ta classe est sur le parcours <b>GAREEPS 2026</b>, les onglets sont : SCE, SRP, STOM, ATP, Poule, Règles, Envoyer.</p><ol>
-<li><b>SCE</b> : un vrai match, rejoué 3 fois dans le cycle. Un camarade compte <b>comment</b> tu gagnes tes points. Ton <b>polygone</b> montre, pour chaque bonus, la part de tes points gagnés avec ce bonus : ce qui compte, c’est la manière, pas le nombre de points.</li>
+<li><b>SCE</b> : un vrai match, rejoué 3 fois dans le cycle. Un camarade compte <b>comment</b> tu gagnes tes points. Ton <b>polygone</b> montre, pour chaque bonus, la part de tes points gagnés avec ce bonus : ce qui compte, c’est la manière, pas le nombre de points. ⚡ Rapide n’est possible que sur ton service : sa branche se calcule sur tes points gagnés à ton service.</li>
 <li><b>SRP</b> : un match à thème pour travailler ce manque, avec un <b>score parlant</b>.</li>
 <li><b>STOM</b> : un atelier technique si un geste te bloque. Après l’atelier, <b>retourne en SRP</b>.</li></ol>
 <p class="astuce">C’est toi qui choisis ce que tu travailles, d’après ton polygone.</p>`},

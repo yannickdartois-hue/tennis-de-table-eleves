@@ -75,6 +75,7 @@ Activé classe par classe par le professeur (outil prof → Classes → « Parco
 - `gareeps26.js` : onglets **SCE** (table de 4, un téléphone, 4 matchs de 12 balles, rotation où l'on observe son prochain adversaire, bonus annoncés par l'observateur, polygone, 3 priorités), **SRP** (score parlant, temps mort à 6 balles en SRP 4), **STOM** (ateliers, 5 essais, niveau calculé).
 - Envoi : la table de SCE part dans un fichier `…_Table4_S1_sce1.json` ou un QR « SCE » (`t:'S'`) ; SRP et STOM dans le fichier de l'élève (`g26`, QR `g6`).
 - QR du cours (25/12/2026) : classement ATP, absents, polygones et priorités par numéro d'élève (`ln`, `at`, `hi`, lus par `G26.deQR`) au lieu des noms ; 3 fois moins de caractères en fin de cycle. `ln` contient l'empreinte de la liste : si elle ne correspond plus (élève ajouté), le téléphone garde ce qu'il a et demande le QR d'inscription (`cfg.lc`). Les anciens champs `atp` et `h` restent lus.
+- Polygone (25/12/2026) : `G26.pct(bonus, points, points sur son service)`. Architecte, KO et Tactique sont rapportés à tous les points gagnés ; Rapide, possible seulement sur son service, aux points gagnés sur son service. QR : `hs`, lu en plus de `hi`.
 - STOM (25/12/2026) : `en` = niveau choisi quand chaque essai a été tapé ; un essai ne compte que pour ce niveau. Atelier « moins, c'est mieux » : jugé en quittant la case.
 
 ## Partenaire en Or (05/12/2026) — `eps-or.js`, `or-eleve.js`
