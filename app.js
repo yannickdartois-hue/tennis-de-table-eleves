@@ -589,7 +589,7 @@ async function montrerTransfert(i){
 }
 /* 25/12/2026 : le QR du cours donne le classement ATP, les polygones et les priorités par numéro d'élève (donnees-g26.js), c'est bien plus court.
    lc = la liste du professeur a changé (élève ajouté) : ce téléphone garde ce qu'il a et demande le QR d'inscription. */
-function lireG26(cfg,o){const q=G26.deQR(cfg.eleves,o);if(!q)return;if(!q.liste){cfg.lc=1;return}delete cfg.lc;if(q.atp)cfg.atp=q.atp;if(q.h)cfg.h=q.h}
+function lireG26(cfg,o){const q=G26.deQR(cfg.eleves,o);if(!q)return;if(!q.liste){cfg.lc=1;return}delete cfg.lc;if(q.atp)cfg.atp=q.atp;if(q.h)cfg.h=q.h;if(q.tb)cfg.tb=q.tb;else delete cfg.tb}
 function recevoirClasse(o){
   if(o.t!=='C')throw new Error('Ce n’est pas le QR de la classe.');
   /* 11/12/2026 : QR du cours léger (leg, sans liste ni lien ni clé) → on garde ce que le téléphone connaît déjà */

@@ -38,12 +38,16 @@ window.EPS_AIDE={appli:'Tennis de table · Élève',bouton:false,publics:[
 <li><b>SRP</b> : un match à thème pour travailler ce manque, avec un <b>score parlant</b>.</li>
 <li><b>STOM</b> : un atelier technique si un geste te bloque. Après l’atelier, <b>retourne en SRP</b>.</li></ol>
 <p class="astuce">C’est toi qui choisis ce que tu travailles, d’après ton polygone.</p>`},
-{t:'La SCE à la table de 4',html:`<ol><li>Onglet <b>SCE</b> : numéro de la SCE, numéro de la table, les 4 joueurs. <b>Un seul téléphone</b> pour la table.</li>
-<li>4 matchs de 12 balles, dans l’ordre affiché. Les deux autres observent. <b>Chacun joue 2 matchs : au 2e, tu affrontes un joueur que tu as observé.</b></li>
+{t:'La SCE : à 4, ou à 3',html:`<ol><li>Onglet <b>SCE</b> : si le professeur a composé les tables, la tienne s’affiche avec le QR du jour, touche <b>« C’est ma table, on commence »</b>. Sinon : numéro de la SCE, numéro de la table, les 4 joueurs (ou 3). <b>Un seul téléphone</b> pour la table.</li>
+<li>4 matchs de 12 balles (3 matchs si vous êtes 3), dans l’ordre affiché. Les autres observent. <b>Chacun joue 2 matchs : au 2e, tu affrontes un joueur que tu as observé.</b> (À 3, l’un de vous enchaîne sans avoir vu son adversaire : il joue sur ses points forts.)</li>
 <li>Avant le match : 1er match, tes <b>points forts</b> ; 2e match, les <b>points faibles</b> de ton adversaire (déjà cochés d’après ton observation). Puis ton <b>projet de jeu</b>.</li>
 <li>Pendant le match : on touche le côté du joueur qui marque, puis son bonus. L’observateur de ce joueur l’annonce à voix haute :
 <ul><li>⚡ <b>Rapide</b> : gagné en 2 frappes ou moins après son service ;</li><li>📐 <b>Architecte</b> : gagné sans toucher la zone centrale ;</li><li>💥 <b>KO</b> : gagné après avoir crié « PAN ! » ;</li><li>🎯 <b>Tactique</b> : gagné avec son projet de jeu.</li></ul></li>
-<li>Après les 4 matchs : chacun voit son polygone et choisit ses <b>3 priorités</b>.</li></ol>`},
+<li><b>À une table de 3</b> : un seul observateur pour les deux joueurs. Le gagnant du point annonce son bonus, l’observateur le valide ou le refuse. Un doute ? Pas de bonus.</li>
+<li>Après le dernier match : chacun voit son polygone et choisit ses <b>3 priorités</b>.</li></ol>
+<ul><li><b>Pas fini à la fin du cours ?</b> Envoie quand même. Au cours suivant, <b>le même téléphone</b> propose « Reprendre où on en était ».</li>
+<li><b>Un joueur est parti ?</b> « Passer ce match » : vous pourrez le jouer plus tard.</li>
+<li><b>Absent le jour de la SCE ?</b> Rattrapage avec 2 ou 3 volontaires, en choisissant le numéro de la SCE manquée. Leur premier résultat reste.</li></ul>`},
 {t:'La SRP (match à thème)',html:`<ul><li>Choisis ta SRP (celle de ton bilan est en tête), ton adversaire proche au classement et ton observateur.</li>
 <li>12 balles : l’observateur touche « point + bonus », « point » ou « point de l’adversaire ». Le <b>score parlant</b> et le <b>degré</b> (1 à 4) se calculent seuls.</li>
 <li>SRP 1 : bonus seulement sur tes services. SRP 3 : il faut crier « PAN ! ». SRP 4 : <b>temps mort à 6 balles</b> avec ton observateur, bonus à partir de la balle 7.</li>

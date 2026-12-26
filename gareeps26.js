@@ -4,8 +4,8 @@
    (champ pa:'g26' du QR de la classe). Sinon, l'appli reste exactement
    comme avant : étoile 7 axes, séances, poules.
    Données :
-   - S.g26t[séance] = la table de la SCE saisie sur ce téléphone (4 joueurs,
-     4 matchs de 12 balles, bonus, observations, bilans) ;
+   - S.g26t[séance] = la table de la SCE saisie sur ce téléphone (4 joueurs et 4 matchs,
+     ou 3 joueurs et 3 matchs ; 12 balles par match, bonus, observations, bilans) ;
    - rec(élève, séance).g26 = {srp:[matchs à thème], stom:[ateliers]}.
    ===================================================================== */
 (function(){
@@ -15,7 +15,7 @@ const PAL=()=>(S&&S.cfg&&Array.isArray(S.cfg.pp)&&S.cfg.pp.length===3)?S.cfg.pp:
 const HIST=()=>(S&&S.cfg&&S.cfg.h)||{};          // {nom:{s:{1:[R,A,K,T],…},ch:[…]}} envoyé par le prof
 const prenom=n=>String(n||'').split(/\s+/)[0];
 const KS=['R','A','K','T'];
-const ROT=G26.rot,NB=G26.balles;
+const NB=G26.balles;
 
 /* ---------- Styles ---------- */
 const css=`
@@ -73,10 +73,20 @@ const T=()=>tables()[S.seance];
 const srvDe=G26.serveur; // 2 services chacun
 function scoreM(m){let a=0,b=0;(m.b||[]).forEach(x=>{if(x[0]==='a')a++;else b++});return {a,b}}
 function finiM(m){const s=scoreM(m);return (m.b||[]).length>=NB&&(s.a!==s.b||!!m.dec)}
+const rotT=t=>G26.rotDe(t.J.length,t.dsp);                 // ordre des matchs : table de 4, de 3, ou de 3 avec un marqueur dispensé
+const a3=t=>t.J.length===3;
+const nomP=(t,i)=>i===3&&a3(t)?t.dsp:t.J[i];               // index 3 d'une table de 3 : le marqueur
+const obsDe=(t,p,adv)=>(t.obs&&(t.obs[p+'>'+adv]||(a3(t)&&t.obs['3>'+adv])))||null; // ce qu'on a vu de l'adversaire : le joueur lui-même, sinon le marqueur
+// Qui a observé cet adversaire dans un match déjà joué (même sans rien noter) : 'j' le joueur, 'm' le marqueur, '' personne
+const aVu=(t,p,adv)=>{const o=i=>rotT(t).some(([a,b,oa,ob],k)=>finiM(t.m[k])&&((a===adv&&oa===i)||(b===adv&&ob===i)));return o(p)?'j':a3(t)&&t.dsp&&o(3)?'m':''};
+const finiMT=m=>!!m.x||(finiM(m)&&m.etape>=3);             // x : match passé (un joueur est parti ou absent)
+const finiT=t=>t.m.every(finiMT);
+const jouee=t=>t.m.some(m=>(m.b||[]).length);
+const balles=t=>t.m.reduce((s,m)=>s+(m.b||[]).length,0);
 function gagnantM(m){const s=scoreM(m);return s.a>s.b?'a':s.b>s.a?'b':m.dec||null}
 // Bonus d'un joueur (index dans la table) sur toute la SCE ; ps = points gagnés sur son service
-function totaux(t,p){const v={R:0,A:0,K:0,T:0};let vic=0,j=0,pts=0,ps=0;
-  t.m.forEach((m,mi)=>{const [ia,ib]=ROT[mi],c=ia===p?'a':ib===p?'b':null;if(!c)return;j++;
+function totaux(t,p){const v={R:0,A:0,K:0,T:0},Q=rotT(t);let vic=0,j=0,pts=0,ps=0;
+  t.m.forEach((m,mi)=>{const [ia,ib]=Q[mi],c=ia===p?'a':ib===p?'b':null;if(!c||(m.x&&!(m.b||[]).length))return;j++;
     (m.b||[]).forEach((x,i)=>{if(x[0]===c){pts++;if(srvDe(m.srv,i)===c)ps++;if(x[1]&&x[1]!=='-')v[x[1]]++}});if(finiM(m)&&gagnantM(m)===c)vic++});
   const n=KS.map(k=>v[k]);return {v:n,vic,j,pts,ps,pc:G26.pct(n,pts,ps)};
 }
@@ -104,37 +114,38 @@ function polygone(series,pal){
 function seriesEleve(nom,jusqua){
   const parSce={},h=HIST()[nom];
   if(h&&h.s)Object.entries(h.s).forEach(([n,v])=>{const pts=h.p&&h.p[n]!=null?h.p[n]:v.reduce((a,x)=>a+x,0);parSce[n]=G26.pct(v,pts,h.sv&&h.sv[n]);parSce[n].vx=!(h.sv&&h.sv[n]!=null)}); // vx : Rapide encore calculé à l'ancienne (outil prof pas à jour)
-  Object.entries(tables()).forEach(([sn,t])=>{const p=t.J.indexOf(nom);if(p>=0&&(+sn<=(jusqua||99)))parSce[t.sce]=totaux(t,p).pc});
+  Object.entries(tables()).forEach(([sn,t])=>{const p=t.J.indexOf(nom);if(p>=0&&!(t.vol||[]).includes(p)&&(+sn<=(jusqua||99)))parSce[t.sce]=totaux(t,p).pc});
   return Object.keys(parSce).map(Number).sort((a,b)=>a-b).slice(-3).map((n,i,L)=>({l:'SCE '+n,v:parSce[n],c:i===L.length-1?'#EA580C':['#64748b','#0891B2'][i]}));
 }
 // Dernier bilan (3 choix) d'un élève : saisi ici, sinon reçu du prof
 function choixDe(nom){
   let best=null,bs=-1;
-  Object.entries(tables()).forEach(([sn,t])=>{const p=t.J.indexOf(nom);const b=p>=0&&t.bil&&t.bil[p];if(b&&b.length&&+sn>bs){bs=+sn;best=b}});
+  Object.entries(tables()).forEach(([sn,t])=>{const p=t.J.indexOf(nom);const b=p>=0&&!(t.vol||[]).includes(p)&&t.bil&&t.bil[p];if(b&&b.length&&+sn>bs){bs=+sn;best=b}});
   if(best)return best;const h=HIST()[nom];return h&&h.ch||[];
 }
 
 /* =================== SCE =================== */
 function vSCE(){
   const t=T();
-  if(!t)return vNouvelleTable();
-  const fin=t.m.every(finiM)&&t.m.every(m=>m.etape>=3);
-  let h=`<h2>SCE n°${t.sce} · Table ${esc(t.tab)}</h2>${t.dsp?`<p class="small" style="margin:-4px 0 10px">🩹 Marqueur : <b>${esc(t.dsp)}</b> (dispensé·e) : il tient le téléphone.</p>`:''}
-  <section class="carte"><h3>Ordre des matchs</h3><table class="g6tab"><tr><th>#</th><th>Match (12 balles)</th><th>Observateurs</th></tr>
-  ${t.m.map((m,mi)=>{const [a,b,oa,ob]=ROT[mi],s=scoreM(m),ici=mi===t.cur&&!fin;
-    return `<tr class="${ici?'ici':''}"><td>${mi+1}</td><td><b>${esc(prenom(t.J[a]))}</b> – <b>${esc(prenom(t.J[b]))}</b>${finiM(m)?` <span class="fait">${s.a}-${s.b}${m.dec?' (pt décisif)':''} ✓</span>`:''}</td><td class="small">${esc(prenom(t.J[oa]))} → ${esc(prenom(t.J[a]))}<br>${esc(prenom(t.J[ob]))} → ${esc(prenom(t.J[b]))}</td></tr>`}).join('')}</table>
-  <p class="small muted" style="margin:8px 0 0">Chacun joue 2 matchs. À son 2e match, il affronte un joueur qu’il a observé.</p></section>`;
+  if(!t)return vReprise()+vNouvelleTable();
+  const fin=finiT(t),R=rotT(t),seul=a3(t)&&!t.dsp; // seul : table de 3, un observateur pour les deux joueurs
+  let h=`<h2>SCE n°${t.sce} · Table ${esc(t.tab)}</h2>${t.de?`<p class="small muted" style="margin:-4px 0 10px">Commencée à la séance ${t.de}.${t.pv&&balles(t)===t.nb?` <button type="button" class="lien" data-act="g6ranger">Ce n’est pas notre table</button>`:''}</p>`:''}${t.dsp?`<p class="small" style="margin:-4px 0 10px">🩹 Marqueur : <b>${esc(t.dsp)}</b> (dispensé·e) : il tient le téléphone${a3(t)?' et observe un joueur':''}.</p>`:''}
+  <section class="carte"><h3>Ordre des matchs</h3><table class="g6tab"><tr><th>#</th><th>Match (12 balles)</th><th>${seul?'Observateur':'Observateurs'}</th></tr>
+  ${t.m.map((m,mi)=>{const [a,b,oa,ob]=R[mi],s=scoreM(m),ici=mi===t.cur&&!fin;
+    return `<tr class="${ici?'ici':''}"><td>${mi+1}</td><td><b>${esc(prenom(t.J[a]))}</b> – <b>${esc(prenom(t.J[b]))}</b>${m.x?` <span class="muted">passé${s.a+s.b?' à '+s.a+'-'+s.b:''}</span> <button type="button" class="lien" data-act="g6rejouer" data-v="${mi}">le jouer</button>`:finiM(m)?` <span class="fait">${s.a}-${s.b}${m.dec?' (pt décisif)':''} ✓</span>`:''}</td><td class="small">${oa===ob?`${esc(prenom(nomP(t,oa)))} → les deux`:`${esc(prenom(nomP(t,oa)))} → ${esc(prenom(t.J[a]))}<br>${esc(prenom(nomP(t,ob)))} → ${esc(prenom(t.J[b]))}`}</td></tr>`}).join('')}</table>
+  <p class="small${seul?'':' muted'}" style="margin:8px 0 0">${seul?'Vous êtes 3 : <b>le gagnant du point annonce son bonus, l’observateur le valide ou le refuse.</b> Un doute ? Pas de bonus.':a3(t)?'Vous êtes 3 avec un marqueur : chacun joue 2 matchs et chaque joueur a son observateur.':'Chacun joue 2 matchs. À son 2e match, il affronte un joueur qu’il a observé.'}</p></section>`;
   if(fin)return h+vResultats(t);
-  const mi=t.cur,m=t.m[mi],[ia,ib,oa,ob]=ROT[mi];
+  const mi=t.cur,m=t.m[mi],[ia,ib]=R[mi];
   if(m.etape===2)return h+vObserve(t,mi);
-  if(m.etape===1||(m.b&&m.b.length))return h+`<section class="carte"><h3>Match ${mi+1} en cours</h3><p>${esc(t.J[ia])} – ${esc(t.J[ib])} · balle ${Math.min(NB,(m.b||[]).length+1)} sur ${NB}</p><button type="button" class="bt orange" data-act="g6marque">Reprendre le match</button></section>`;
+  const passer=`<p style="margin:12px 0 0"><button type="button" class="bt mini" data-act="g6passer">Un joueur est parti ? ${(m.b||[]).length?'Arrêter':'Passer'} ce match</button></p>`;
+  if(m.etape===1||(m.b&&m.b.length))return h+`<section class="carte"><h3>Match ${mi+1} en cours</h3><p>${esc(t.J[ia])} – ${esc(t.J[ib])} · balle ${Math.min(NB,(m.b||[]).length+1)} sur ${NB}</p><button type="button" class="bt orange" data-act="g6marque">Reprendre le match</button>${passer}</section>`;
   // Avant le match : fiche de chaque joueur
   h+=`<section class="carte"><h3>Avant le match ${mi+1}</h3><p class="small muted">Chaque joueur remplit sa fiche avec son observateur (1 minute).</p>`;
   [['a',ia,ib],['b',ib,ia]].forEach(([c,p,adv])=>{
-    const av=(m.av&&m.av[c])||{},vu=t.obs&&t.obs[p+'>'+adv];
+    const av=(m.av&&m.av[c])||{},vu=aVu(t,p,adv),note=obsDe(t,p,adv);
     h+=`<div style="border-top:1px solid var(--trait);margin-top:10px;padding-top:8px"><h3 style="font-size:20px">${esc(t.J[p])} <span class="small muted" style="font-weight:400">contre ${esc(t.J[adv])}</span></h3>`;
     if(vu){
-      h+=`<p class="ok small" style="margin:0">✓ Tu as observé ${esc(prenom(t.J[adv]))} : vérifie et corrige ses points faibles.</p>`;
+      h+=`<p class="ok small" style="margin:0">✓ ${vu==='j'?'Tu as observé':esc(prenom(t.dsp))+' (marqueur) a observé'} ${esc(prenom(t.J[adv]))} : ${note?'vérifie et corrige':'coche'} ses points faibles.</p>`;
       Object.entries(G26.faibles).forEach(([f,F])=>{h+=`<div class="g6k">${esc(F.n)}</div>${chips('g6fai',F.L,(av.f||{})[f],`data-c="${c}" data-f="${f}"`)}`});
     }else{
       h+=`<p class="small muted" style="margin:0">Tu ne l’as pas encore vu jouer : tu joues sur <b>tes points forts</b>.</p><div class="g6k">Mes points forts</div>${chips('g6for',G26.forts,av.fo,`data-c="${c}"`)}`;
@@ -143,49 +154,78 @@ function vSCE(){
   });
   h+=`<p class="small" style="margin-top:10px">🎯 Le bonus <b>Tactique</b> compte si le joueur gagne le point avec son projet.</p>
   <p style="margin:12px 0 4px"><b>Qui sert en premier ?</b> <span class="small muted">(2 services chacun)</span></p>
-  <div class="rangee"><button type="button" class="bt orange" data-act="g6go" data-v="a">${esc(prenom(t.J[ia]))}</button><button type="button" class="bt orange" data-act="g6go" data-v="b">${esc(prenom(t.J[ib]))}</button></div></section>`;
+  <div class="rangee"><button type="button" class="bt orange" data-act="g6go" data-v="a">${esc(prenom(t.J[ia]))}</button><button type="button" class="bt orange" data-act="g6go" data-v="b">${esc(prenom(t.J[ib]))}</button></div>${passer}</section>`;
   return h;
 }
+// SCE commencée à une séance précédente sur ce téléphone, et pas finie : on la reprend où elle en était (26/12/2026).
+// Pas proposée quand le professeur a composé les tables d'une autre SCE pour aujourd'hui.
+function aReprendre(){const c=compo();return Object.entries(tables()).filter(([sn,t])=>+sn<S.seance&&t&&jouee(t)&&!finiT(t)&&(!c||+c.sce===+t.sce)).sort((x,y)=>y[0]-x[0])[0]||null}
+function vReprise(){
+  const r=aReprendre();if(!r)return '';const [sn,t]=r,f=t.m.filter(finiMT).length;
+  return `<section class="carte" style="border-top:5px solid var(--ligne)"><h3>⏯ Une SCE n’est pas finie</h3>
+  <p style="margin-top:0">SCE n°${t.sce}, table ${esc(t.tab)}, commencée à la séance ${sn} : <b>${t.J.map(j=>esc(prenom(j))).join(', ')}</b>. ${f} match${f>1?'s':''} joué${f>1?'s':''} sur ${t.m.length}.</p>
+  <button type="button" class="bt orange" data-act="g6reprendre" data-v="${sn}">Reprendre où on en était</button></section>`;
+}
+/* ----- Nouvelle table ----- */
+// Tables composées par le professeur (QR du cours, ou outil prof ouvert en « saisie à la main ») : celles des élèves de ce téléphone
+const compo=()=>{const c=S.cfg&&S.cfg.tb||(window.MAINP&&MAINP.qc&&MAINP.qc.tbx);return c&&c.t&&+c.s===+S.seance?c:null};
+function mesTables(){const c=compo();if(!c)return [];const N=S.eleves.map(e=>e.nom),d=c.d||{};
+  return [...new Set(Object.keys(c.t).concat(Object.keys(d)))].filter(k=>(c.t[k]||[]).some(n=>N.includes(n))||N.includes(d[k])).map(k=>({k,sce:c.sce,J:c.t[k]||[],d:d[k]||''}))}
+function creerTable(sce,tab,J,dsp){
+  // vol : élèves qui ont déjà fait cette SCE en entier (volontaires d'un rattrapage) ; leur premier résultat reste
+  const vol=J.map((j,i)=>{const h=HIST()[j];return h&&h.s&&h.s[sce]&&!(h.x&&h.x[sce])?i:-1}).filter(i=>i>=0);
+  const t=tables()[S.seance]={sce,tab:String(tab),J,m:G26.rotDe(J.length,dsp).map(()=>({b:[],etape:0,av:{}})),obs:{},bil:{},cur:0};
+  if(dsp)t.dsp=dsp;if(vol.length&&vol.length<J.length)t.vol=vol;
+  modif();sauver();rendre();window.scrollTo(0,0);
+}
 function vNouvelleTable(){
-  const L=(S.cfg&&S.cfg.eleves)||[],me=S.eleves.map(e=>e.nom).filter(n=>!dispIci().includes(n));
-  const sel=(i)=>`<select id="g6j${i}"><option value="">— Joueur ${'ABCD'[i]} —</option>${L.map(n=>`<option${me[i]===n?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-  // numéro de SCE proposé : la suivante de la dernière connue pour les élèves du groupe
+  const L=(S.cfg&&S.cfg.eleves)||[],me=S.eleves.map(e=>e.nom).filter(n=>!dispIci().includes(n)),c=compo(),M=mesTables();
+  const sel=(i)=>`<select id="g6j${i}"><option value="">— Joueur ${'ABCD'[i]}${i===3?' (vide si vous êtes 3)':''} —</option>${L.map(n=>`<option${!c&&me[i]===n?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  // numéro de SCE proposé : celui du professeur, sinon la suivante de la dernière connue pour les élèves du groupe
   let der=0;me.forEach(n=>{const h=HIST()[n];if(h&&h.s)Object.keys(h.s).forEach(k=>der=Math.max(der,+k))});
   Object.values(tables()).forEach(t=>{if(t.J.some(j=>me.includes(j)))der=Math.max(der,t.sce)});
-  const prop=Math.min(3,der+1);
-  return `<h2>SCE · ma table de 4</h2>
-  <section class="carte"><p style="margin-top:0">La SCE se joue <b>à 4, à la même table</b>, avec <b>un seul téléphone</b>. Chaque joueur dispute 2 matchs de 12 balles ; les deux autres observent et comptent les bonus.</p>
-  <div class="g6k">SCE n°</div><div class="g6chips" id="g6sce">${[1,2,3].map(n=>`<button type="button" data-act="g6scen" data-v="${n}" class="${n===prop?'on':''}">SCE ${n}</button>`).join('')}</div>
+  const prop=c?+c.sce:Math.min(3,der+1);
+  const main=`<div class="g6k">SCE n°</div><div class="g6chips" id="g6sce">${[1,2,3].map(n=>`<button type="button" data-act="g6scen" data-v="${n}" class="${n===prop?'on':''}">SCE ${n}</button>`).join('')}</div>
+  <p class="small muted" style="margin:-2px 0 6px">Rattrapage : choisis le numéro de la SCE manquée par l’absent.</p>
   <label class="ch" for="g6tb">Table n°</label><input id="g6tb" type="text" inputmode="numeric" maxlength="2" placeholder="ex. 4" style="max-width:120px">
-  <p class="g6k">Les 4 joueurs (de même niveau au classement ATP)</p>${[0,1,2,3].map(sel).join('')}
-  <label class="ch" for="g6dsp">Marqueur dispensé(e) (facultatif)</label><select id="g6dsp"><option value="">— aucun —</option>${L.map(n=>`<option${dispIci()[0]===n?' selected':''}>${esc(n)}</option>`).join('')}</select>
-  <div class="rangee" style="margin-top:12px"><button type="button" class="bt orange" data-act="g6creer">Créer la table</button></div></section>
-  <section class="carte"><h3>Comment ça marche</h3><ol class="small" style="margin:0;padding-left:20px">
+  <p class="g6k">Les joueurs : 4, ou 3 (de même niveau)</p>${[0,1,2,3].map(sel).join('')}
+  <label class="ch" for="g6dsp">Marqueur dispensé(e) (facultatif)</label><select id="g6dsp"><option value="">— aucun —</option>${L.map(n=>`<option${!c&&dispIci()[0]===n?' selected':''}>${esc(n)}</option>`).join('')}</select>
+  <div class="rangee" style="margin-top:12px"><button type="button" class="bt${M.length?'':' orange'}" data-act="g6creer">Créer la table</button></div>`;
+  const regle=`<section class="carte"><h3>Comment ça marche</h3><ol class="small" style="margin:0;padding-left:20px">
     <li>Avant chaque match, chaque joueur note ses points forts (1er match) ou les points faibles de son adversaire (2e match), puis son projet de jeu.</li>
-    <li>Pendant le match, un observateur tient le téléphone. À chaque point, on touche le côté du joueur qui marque, puis son bonus : l’observateur de ce joueur l’annonce à voix haute.</li>
-    <li>Après les 4 matchs, chacun voit son polygone et choisit ses 3 priorités.</li></ol></section>`;
+    <li>Pendant le match, un observateur tient le téléphone. À chaque point, on touche le côté du joueur qui marque, puis son bonus : l’observateur de ce joueur l’annonce à voix haute. <b>À une table de 3</b>, c’est le gagnant du point qui annonce son bonus ; l’observateur le valide ou le refuse.</li>
+    <li>Après le dernier match, chacun voit son polygone et choisit ses 3 priorités.</li></ol></section>`;
+  if(M.length)return `<h2>SCE n°${c.sce} · ta table</h2>
+  ${M.map(x=>`<section class="carte"><h3>Table ${x.k}</h3><p style="margin-top:0">${x.J.map(j=>S.eleves.some(e=>e.nom===j)?`<b>${esc(j)}</b>`:esc(j)).join(', ')}${x.d?`<br>🩹 Marqueur : ${esc(x.d)}`:''}</p>
+  <button type="button" class="bt orange" data-act="g6tbl" data-v="${x.k}">C’est ma table, on commence</button></section>`).join('')}
+  <p class="small muted" style="margin:-2px 4px 10px">Un seul téléphone par table.</p>
+  <details class="carte"><summary><b>Autre table, ou rattrapage d’un absent</b></summary>${main}</details>${regle}`;
+  return `<h2>SCE · ma table</h2>
+  <section class="carte"><p style="margin-top:0">La SCE se joue <b>à 4, à la même table</b> (à 3 pour compléter), avec <b>un seul téléphone</b>. Chaque joueur dispute 2 matchs de 12 balles ; les autres observent et comptent les bonus.</p>
+  ${main}</section>${regle}`;
 }
 function vObserve(t,mi){
-  const m=t.m[mi],[ia,ib,oa,ob]=ROT[mi],s=scoreM(m),w=gagnantM(m);
+  const m=t.m[mi],[ia,ib,oa,ob]=rotT(t)[mi],s=scoreM(m),w=gagnantM(m);
   let h=`<section class="carte"><h3>Fin du match ${mi+1} : ${esc(prenom(t.J[w==='a'?ia:ib]))} gagne ${Math.max(s.a,s.b)}-${Math.min(s.a,s.b)}${m.dec?' (point décisif)':''}</h3>
-  <p class="small muted">Les observateurs notent ce qu’ils ont repéré. Ça servira à l’observateur quand il affrontera ce joueur, à son 2e match.</p>`;
+  <p class="small muted">${oa===ob?'L’observateur note ce qu’il a repéré chez les deux joueurs. Ça lui servira quand il les affrontera.':'Les observateurs notent ce qu’ils ont repéré. Ça servira à l’observateur quand il affrontera ce joueur, à son 2e match.'}</p>`;
   [[oa,ia,'a'],[ob,ib,'b']].forEach(([o,p,c])=>{
     const key=o+'>'+p,sel=(t.obs&&t.obs[key])||{},bm=bonusMatch(m,c);
-    h+=`<div style="border-top:1px solid var(--trait);margin-top:10px;padding-top:8px"><h3 style="font-size:20px">${esc(prenom(t.J[o]))}, qu’as-tu repéré chez ${esc(prenom(t.J[p]))} ?</h3>
+    h+=`<div style="border-top:1px solid var(--trait);margin-top:10px;padding-top:8px"><h3 style="font-size:20px">${esc(prenom(nomP(t,o)))}, qu’as-tu repéré chez ${esc(prenom(t.J[p]))} ?</h3>
     <p class="small muted" style="margin:0">Ses bonus : ${G26.br.map(b=>b.ic+' '+bm[b.k]).join(' · ')}</p>`;
     Object.entries(G26.faibles).forEach(([f,F])=>{h+=`<div class="g6k">${esc(F.n)} : ses points faibles</div>${chips('g6obs',F.L,sel[f],`data-k="${key}" data-f="${f}"`)}`});
     h+=`</div>`;
   });
-  h+=`<div class="rangee" style="margin-top:12px"><button type="button" class="bt orange" data-act="g6suivant">${mi<3?'Match suivant →':'Voir les résultats →'}</button></div></section>`;
+  h+=`<div class="rangee" style="margin-top:12px"><button type="button" class="bt orange" data-act="g6suivant">${t.m.some((x,k)=>k!==mi&&!finiMT(x))?'Match suivant →':'Voir les résultats →'}</button></div></section>`;
   return h;
 }
 function vResultats(t){
-  const pal=PAL();
+  const pal=PAL(),vol=t.vol||[];
   let h=`<section class="carte"><h3>Résultats de la table</h3><table class="g6tab"><tr><th>Joueur</th>${G26.br.map(b=>`<th title="${esc(b.n)}">${b.ic}</th>`).join('')}<th>Points gagnés</th><th>Victoires</th></tr>
   ${t.J.map((n,p)=>{const x=totaux(t,p);return `<tr><td><b>${esc(prenom(n))}</b></td>${x.v.map((v,i)=>`<td>${v}<br><small class="muted">${x.pc[i]} %</small></td>`).join('')}<td>${x.pts}<br><small class="muted">🏓 ${x.ps}</small></td><td>${x.vic} / ${x.j}</td></tr>`}).join('')}</table>
   <p class="small muted" style="margin:6px 0 0">Nombre de bonus, et en dessous leur part parmi les points gagnés. ⚡ se compte parmi les points gagnés à son service (🏓) : il n’est possible que là.</p>
   <p class="small muted" style="margin:8px 0 0">Chacun à son tour : son polygone, puis ses 3 priorités.</p></section>`;
   t.J.forEach((nom,p)=>{
+    if(vol.includes(p)){h+=`<section class="carte"><h3>${esc(nom)}</h3><p class="small" style="margin:0">Tu avais déjà fait la SCE n°${t.sce} : ton premier résultat reste, celui-ci ne le remplace pas. Rien à choisir pour toi.</p></section>`;return}
     const tot=totaux(t,p),ser=seriesEleve(nom,S.seance),ch=(t.bil&&t.bil[p])||[];
     const min=Math.min(...tot.pc),court=G26.br.filter((b,i)=>tot.pc[i]===min);
     h+=`<section class="carte"><h3>${esc(nom)}</h3>${polygone(ser.length?ser:[{l:'SCE '+t.sce,v:tot.pc,c:'#EA580C'}],pal)}
@@ -206,7 +246,7 @@ let MK=null; // {pend:'a'|'b'|null}
 function peindreMarque(){
   let z=document.getElementById('g6m');if(!MK){if(z)z.remove();return}
   if(!z){z=document.createElement('div');z.id='g6m';document.body.appendChild(z)}
-  const t=T(),mi=t.cur,m=t.m[mi],[ia,ib]=ROT[mi],nom={a:t.J[ia],b:t.J[ib]},s=scoreM(m),n=(m.b||[]).length;
+  const t=T(),mi=t.cur,m=t.m[mi],[ia,ib]=rotT(t)[mi],seul=a3(t)&&!t.dsp,nom={a:t.J[ia],b:t.J[ib]},s=scoreM(m),n=(m.b||[]).length;
   let h=`<div class="rangee" style="justify-content:space-between"><b>SCE ${t.sce} · Match ${mi+1} · Balle ${Math.min(n+1,NB)} / ${NB}</b><button type="button" class="bt mini" data-act="g6mfermer">Fermer</button></div>
   <div class="g6bal">${[...Array(NB)].map((_,i)=>{const x=(m.b||[])[i];return `<i class="${x?x[0]+(x[1]&&x[1]!=='-'?' x':''):''}"></i>`}).join('')}</div>`;
   if(n>=NB&&s.a===s.b&&!m.dec){
@@ -220,11 +260,11 @@ function peindreMarque(){
     const srv=srvDe(m.srv,n);
     h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${['a','b'].map(c=>`<button type="button" class="g6side${srv===c?' sert':''}${MK.pend===c?' choisi':''}" data-act="g6pt" data-v="${c}"><span class="nm">${esc(nom[c])}</span><span class="sc">${s[c]}</span>${srv===c?'<span class="sv">🏓 au service</span>':'<span class="sv">&nbsp;</span>'}</button>`).join('')}</div>`;
     if(MK.pend){const c=MK.pend,pj=m.av&&m.av[c]&&m.av[c].pj;
-      h+=`<div style="background:#1b2533;border-radius:16px;padding:10px;margin-top:8px"><b>Point de ${esc(prenom(nom[c]))} : avec quel bonus ?</b>
-      <div class="g6bon">${G26.br.filter(b=>b.k!=='R'||srv===c).map(b=>`<button type="button" style="background:${b.col}" data-act="g6bonus" data-v="${b.k}">${b.ic} ${esc(b.n)}<small>${esc(b.def)}</small></button>`).join('')}<button type="button" class="no" data-act="g6bonus" data-v="-">Aucun bonus</button></div>
+      h+=`<div style="background:#1b2533;border-radius:16px;padding:10px;margin-top:8px"><b>Point de ${esc(prenom(nom[c]))} : ${seul?'quel bonus annonce-t-il ?':'avec quel bonus ?'}</b>
+      <div class="g6bon">${G26.br.filter(b=>b.k!=='R'||srv===c).map(b=>`<button type="button" style="background:${b.col}" data-act="g6bonus" data-v="${b.k}">${b.ic} ${esc(b.n)}<small>${esc(b.def)}</small></button>`).join('')}<button type="button" class="no" data-act="g6bonus" data-v="-">Aucun bonus${seul?', ou refusé':''}</button></div>
       ${pj?`<p class="g6pj">🎯 Projet de ${esc(prenom(nom[c]))} : « ${esc(pj)} »</p>`:''}
       <p style="margin:8px 0 0"><button type="button" class="bt mini" data-act="g6pend">Annuler</button></p></div>`}
-    else h+=`<p class="small" style="color:#9AA5B3;text-align:center;margin:10px 0">Touchez le côté du joueur qui marque. L’observateur de ce joueur annonce le bonus à voix haute.</p>
+    else h+=`<p class="small" style="color:#9AA5B3;text-align:center;margin:10px 0">Touchez le côté du joueur qui marque. ${seul?'Il annonce son bonus, l’observateur le valide ou le refuse. Un doute ? Pas de bonus.':'L’observateur de ce joueur annonce le bonus à voix haute.'}</p>
       ${n?`<p style="text-align:center"><button type="button" class="bt mini" data-act="g6annule">− Annuler la dernière balle</button></p>`:''}`;
   }
   z.innerHTML=h;
@@ -260,7 +300,7 @@ function vDispense(E,quoi){
   return `<section class="carte"><h3>🩹 Dispensé(e) : tu tiens des rôles</h3>
   <p style="margin-top:0">${quoi} Tes rôles comptent pour l’<b>AFL3</b> :</p>
   <ul style="margin:0;padding-left:20px">
-    <li><b>Marquer une SCE</b> : la table t’inscrit comme « marqueur » en créant la table ; tu tiens le téléphone pendant les 4 matchs et tu fais annoncer les bonus.</li>
+    <li><b>Marquer une SCE</b> : la table t’inscrit comme « marqueur » en créant la table ; tu tiens le téléphone pendant les matchs et tu fais annoncer les bonus.</li>
     <li><b>Observer une SRP</b> : le joueur te choisit comme « Mon observateur » ; tu comptes ses points et ses bonus. À la fin, dis-lui une chose réussie et une chose à travailler.</li>
     <li><b>Arbitrer au tournoi ATP</b> : onglet ATP, tu saisis les matchs.</li></ul>
   <p class="small" style="margin:10px 0 0"><b>Noté sur ce téléphone aujourd’hui :</b> ${sce?'SCE marquée · ':''}${srp} SRP observée${srp>1?'s':''} · ${arb} match${arb>1?'s':''} ATP arbitré${arb>1?'s':''}. Ce que tu fais sur le téléphone d’un camarade part avec son envoi.</p></section>`;
@@ -390,7 +430,7 @@ function exportEleve(E,n){
 function tableBrute(t,n){
   return {app:'tennis-de-table-eleves',version:VERSION,type:'sce',activite:'Tennis de table',classe:S.classe,seance:n,date:today(),exportedAt:new Date().toISOString(),
     sce:t.sce,table:t.tab,joueurs:t.J.slice(),
-    matchs:t.m.map((m,mi)=>({ordre:ROT[mi],srv:m.srv||null,b:(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),dec:m.dec||null,av:m.av||null})),
+    matchs:t.m.map((m,mi)=>Object.assign({ordre:rotT(t)[mi],srv:m.srv||null,b:(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),dec:m.dec||null,av:m.av||null},m.x?{passe:1}:{})),
     obs:t.obs||{},bilans:t.bil||{},marqueur:t.dsp||'',
     totaux:t.J.map((j,p)=>{const x=totaux(t,p);return {joueur:j,R:x.v[0],A:x.v[1],K:x.v[2],T:x.v[3],pointsGagnes:x.pts,pointsGagnesService:x.ps,victoires:x.vic,choix:(t.bil&&t.bil[p])||[]}}),
     saisiPar:S.eleves.map(e=>e.nom).join(', ')};
@@ -400,16 +440,16 @@ function fichiers(n){const t=tables()[n],atp=window.ATP26?ATP26.fichiers(n):[];i
 async function qrs(n){const t=tables()[n],atp=window.ATP26?await ATP26.qrs(n):[];if(!t||!t.m.some(m=>(m.b||[]).length))return atp;
   const cut=(s,k)=>String(s||'').slice(0,k);
   const q={a:'TTE',v:1,t:'S',c:S.classe,s:n,d:today(),ts:Math.round(Date.now()/1000),n:t.sce,tb:t.tab,j:t.J,
-    m:t.m.map(m=>[m.srv||'',(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),m.dec||'',m.av?['a','b'].map(c=>m.av[c]?[cut(m.av[c].pj,90),Object.values(m.av[c].f||{}).flat().slice(0,6),(m.av[c].fo||[]).slice(0,4)]:0):0]),
+    m:t.m.map(m=>[m.srv||'',(m.b||[]).map(x=>x[0]+(x[1]||'-')).join(''),m.dec||'',m.av?['a','b'].map(c=>m.av[c]?[cut(m.av[c].pj,90),Object.values(m.av[c].f||{}).flat().slice(0,6),(m.av[c].fo||[]).slice(0,4)]:0):0].concat(m.x?[1]:[])),
     bl:t.bil||{}};if(t.dsp)q.dsp=t.dsp;
-  return atp.concat([{titre:'SCE '+t.sce+' · table '+t.tab+' (les 4 joueurs)',txt:await chaineBrute(q)}]);
+  return atp.concat([{titre:'SCE '+t.sce+' · table '+t.tab+' (les '+t.J.length+' joueurs)',txt:await chaineBrute(q)}]);
 }
 
 /* ---------- Onglet Envoyer : ce que chacun a fait dans ce parcours (25/12/2026) ----------
    avant : ce qui est commencé et pas fini (rien si tout est fini) ; lignes : une par élève, plus la table de SCE et le tournoi ; note. */
 function envoi(n){
   const t=tables()[n],A=(S.atp||{})[n]||[],s=k=>k>1?'s':'',reste=[],LET='ABC';
-  const joue=t&&t.m.some(m=>(m.b||[]).length),faits=t?t.m.filter(finiM).length:0,sansPrio=t&&faits===4?t.J.filter((j,p)=>((t.bil||{})[p]||[]).length<3):[];
+  const joue=t&&t.m.some(m=>(m.b||[]).length),nm=t?t.m.length:4,faits=t?t.m.filter(m=>m.x||finiM(m)).length:0,sansPrio=t&&faits===nm?t.J.filter((j,p)=>!(t.vol||[]).includes(p)&&((t.bil||{})[p]||[]).length<3):[];
   let rien=false;
   const L=S.eleves.map((E,i)=>{const r=(S.d[E.id]||{})[n]||{},g=r.g26||{},f=[];
     if(r.disp)f.push('dispensé(e)');
@@ -422,8 +462,8 @@ function envoi(n){
     toursDe(n).forEach(([,Q])=>{if(Q.joueurs.includes(E.nom))f.push('poule '+Q.num);else if(Q.arbDisp===E.nom)f.push('arbitre de la poule '+Q.num)});
     if(!f.length)rien=true;
     return `<li><span class="lettre">${LET[i]}</span><span><b>${esc(E.nom)}</b><small>${f.map(esc).join(' · ')||'rien de saisi sur ce téléphone'}</small></span>${f.length?'<em>✓</em>':''}</li>`});
-  if(joue){L.push(`<li><span class="lettre">🧪</span><span><b>Table ${esc(t.tab)} · SCE ${t.sce}</b><small>${t.J.map(j=>esc(prenom(j))).join(', ')} : ${faits} match${faits>1?'s':''} sur 4</small></span>${faits===4?'<em>✓</em>':''}</li>`);
-    if(faits<4)reste.push(`<b>Table ${esc(t.tab)}</b> : encore ${4-faits} match${4-faits>1?'s':''} de SCE`);
+  if(joue){L.push(`<li><span class="lettre">🧪</span><span><b>Table ${esc(t.tab)} · SCE ${t.sce}</b><small>${t.J.map(j=>esc(prenom(j))).join(', ')} : ${faits} match${faits>1?'s':''} sur ${nm}</small></span>${faits===nm?'<em>✓</em>':''}</li>`);
+    if(faits<nm)reste.push(`<b>Table ${esc(t.tab)}</b> : encore ${nm-faits} match${nm-faits>1?'s':''} de SCE. Pas le temps ? Tu la reprendras au prochain cours, sur ce téléphone`);
     else if(sansPrio.length)reste.push(`<b>Table ${esc(t.tab)}</b> : 3 priorités à choisir pour ${sansPrio.map(j=>esc(prenom(j))).join(', ')} (onglet SCE)`)}
   const af=A.filter(m=>m.fini).length,ac=A.find(m=>!m.fini);
   if(af)L.push(`<li><span class="lettre">🥇</span><span><b>Tournoi ATP</b><small>${af} match${af>1?'s':''} saisi${s(af)} sur ce téléphone</small></span><em>✓</em></li>`);
@@ -434,6 +474,9 @@ function envoi(n){
 }
 
 /* =================== Actions =================== */
+// Match suivant encore à jouer ; sa fiche « points faibles » part de ce que le joueur (ou le marqueur) a observé
+function suivant(t){let j=t.m.findIndex((m,k)=>k>t.cur&&!finiMT(m));if(j<0)j=t.m.findIndex(m=>!finiMT(m));if(j<0)return;t.cur=j;
+  const nm=t.m[j],[ia,ib]=rotT(t)[j];nm.av=nm.av||{};[['a',ia,ib],['b',ib,ia]].forEach(([c,p,adv])=>{const o=obsDe(t,p,adv);if(o&&!nm.av[c])nm.av[c]={f:JSON.parse(JSON.stringify(o))}})}
 const prec=window.EPLUS&&EPLUS.clic;
 window.EPLUS=window.EPLUS||{};
 EPLUS.clic=async function(a,v,b,ev){
@@ -443,15 +486,22 @@ EPLUS.clic=async function(a,v,b,ev){
   switch(a){
     case 'g6scen':document.querySelectorAll('#g6sce button').forEach(x=>x.classList.toggle('on',x===b));return true;
     case 'g6creer':{
-      const J=[0,1,2,3].map(i=>($('#g6j'+i)||{}).value||'').map(s=>s.trim());
-      if(J.some(j=>!j)){toast('Choisis les 4 joueurs.');return true}
-      if(new Set(J).size<4){toast('Un joueur est choisi deux fois.');return true}
+      const J=[0,1,2,3].map(i=>($('#g6j'+i)||{}).value||'').map(s=>s.trim()).filter(Boolean);
+      if(J.length<3){toast('Choisis 4 joueurs, ou 3.');return true}
+      if(new Set(J).size<J.length){toast('Un joueur est choisi deux fois.');return true}
       const dsp=($('#g6dsp')||{}).value||'',dj=J.find(j=>j===dsp||dispIci().includes(j));
       if(dj){toast(dj+' est dispensé(e) aujourd’hui : il marque, il ne joue pas.');return true}
       const tab=($('#g6tb').value||'').replace(/\D/g,'');if(!tab){toast('Indique le numéro de la table.');return true}
       const sb=document.querySelector('#g6sce button.on');
-      tables()[S.seance]={sce:sb?+sb.dataset.v:1,tab,J,m:ROT.map(()=>({b:[],etape:0,av:{}})),obs:{},bil:{},cur:0};if(dsp)tables()[S.seance].dsp=dsp;
-      modif();sauver();rendre();window.scrollTo(0,0);return true}
+      creerTable(sb?+sb.dataset.v:1,tab,J,dsp);return true}
+    case 'g6tbl':{const x=mesTables().find(y=>y.k===v);if(!x)return true;const D=dispIci(),J=x.J.filter(j=>!D.includes(j));
+      if(J.length<3||J.length>4){toast('Cette table n’a pas 3 ou 4 joueurs : passe par « Autre table ».');return true}
+      creerTable(x.sce,x.k,J,x.d);return true}
+    case 'g6reprendre':{const o=tables()[v];if(!o||T())return true;if(!o.de)o.de=+v;o.pv=+v;o.nb=balles(o);delete tables()[v];tables()[S.seance]=o;modif();sauver();rendre();window.scrollTo(0,0);return true}
+    case 'g6ranger':{const o=T();if(!o||!o.pv||tables()[o.pv])return true;const p=o.pv;delete tables()[S.seance];tables()[p]=o;if(o.de===p)delete o.de;delete o.pv;delete o.nb;modif();sauver();rendre();window.scrollTo(0,0);return true}
+    case 'g6passer':{const m=t.m[t.cur],n=(m.b||[]).length;if(!confirm(n?'Arrêter ce match ici ? Les '+n+' balles déjà jouées comptent.':'Passer ce match sans le jouer ?'))return true;
+      m.x=1;m.etape=3;suivant(t);MK=null;peindreMarque();modif();sauver();rendre();window.scrollTo(0,0);return true}
+    case 'g6rejouer':{const m=t.m[+v];if(!m)return true;delete m.x;m.etape=(m.b||[]).length?1:0;t.cur=+v;modif();sauver();rendre();window.scrollTo(0,0);return true}
     case 'g6fai':case 'g6for':{const m=t.m[t.cur],c=b.dataset.c;m.av=m.av||{};const av=m.av[c]=m.av[c]||{};
       if(a==='g6fai'){av.f=av.f||{};const L=av.f[b.dataset.f]=av.f[b.dataset.f]||[];const i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v)}
       else{av.fo=av.fo||[];const i=av.fo.indexOf(v);if(i>=0)av.fo.splice(i,1);else av.fo.push(v)}
@@ -470,11 +520,7 @@ EPLUS.clic=async function(a,v,b,ev){
     case 'g6annule':{const m=t.m[t.cur];if(m.dec)delete m.dec;else m.b.pop();modif();sauver();peindreMarque();return true}
     case 'g6dec':{const m=t.m[t.cur];m.dec=v;modif();sauver();peindreMarque();return true}
     case 'g6mfin':{const m=t.m[t.cur];m.etape=2;MK=null;peindreMarque();modif();sauver();rendre();window.scrollTo(0,0);return true}
-    case 'g6suivant':{const m=t.m[t.cur];m.etape=3;
-      // préremplir la fiche du match suivant à partir de l'observation
-      if(t.cur<3){t.cur++;const nm=t.m[t.cur],[ia,ib]=ROT[t.cur];nm.av=nm.av||{};
-        [['a',ia,ib],['b',ib,ia]].forEach(([c,p,adv])=>{const o=t.obs&&t.obs[p+'>'+adv];if(o&&!nm.av[c])nm.av[c]={f:JSON.parse(JSON.stringify(o))}})}
-      modif();sauver();rendre();window.scrollTo(0,0);return true}
+    case 'g6suivant':{t.m[t.cur].etape=3;suivant(t);modif();sauver();rendre();window.scrollTo(0,0);return true}
     case 'g6ch':{const p=+b.dataset.p;t.bil=t.bil||{};const L=t.bil[p]=t.bil[p]||[];const i=L.indexOf(v);if(i>=0)L.splice(i,1);else if(L.length<3)L.push(v);else{toast('3 priorités au maximum : retire-en une.');return true}
       modif();sauver();rendre();return true}
     case 'g6effacer':if(!confirm('Effacer toute la table de cette séance (scores, bonus, bilans) ?'))return true;delete tables()[S.seance];modif();sauver();rendre();return true;
@@ -502,6 +548,8 @@ EPLUS.clic=async function(a,v,b,ev){
 };
 // Saisies (texte, essais)
 document.addEventListener('input',ev=>{
+  // numéro d'une table composée par le professeur : ses joueurs se remplissent tout seuls
+  if(ev.target.id==='g6tb'&&S&&PA()){const c=compo(),J=c&&c.t[ev.target.value.trim()];if(J){[0,1,2,3].forEach(i=>{const e=$('#g6j'+i);if(e)e.value=J[i]||''});const d=$('#g6dsp');if(d)d.value=(c.d||{})[ev.target.value.trim()]||''}return}
   const t=ev.target,c=t.dataset&&t.dataset.g6;if(!c||!S)return;
   if(c==='pj'){const tb=T(),m=tb.m[tb.cur];m.av=m.av||{};const av=m.av[t.dataset.c]=m.av[t.dataset.c]||{};av.pj=t.value;modif();sauver();return}
   if(c==='ess'){const E=elv(),r=g6r(E),{k,at}=S.g6s[E.id],a=G26.stom.find(s=>s.k===k).at[at-1];
